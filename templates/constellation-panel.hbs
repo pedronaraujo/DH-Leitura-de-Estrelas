@@ -1,0 +1,147 @@
+<aside class="lc-panel">
+    <div class="lc-panel-body">
+        {{#unless revealed}}
+        <div class="lc-intro">
+            <h2>{{localize "LEITURA.Constellation.title"}}</h2>
+            <p>{{localize "LEITURA.Constellation.emptyPanel"}}</p>
+        </div>
+        {{else}}
+            {{#if sel}}
+            <button type="button" class="lc-back" data-action="back"><i class="fa-solid fa-arrow-left"></i> {{localize "LEITURA.Constellation.back"}}</button>
+            <article class="lc-rev {{#if sel.completed}}is-complete{{/if}}">
+                <header>
+                    <span class="lc-rev-part">{{sel.part}}</span>
+                    <h2><i class="{{sel.icon}}"></i> {{sel.label}}</h2>
+                    <span class="lc-badge">
+                        {{#if sel.completed}}<i class="fa-solid fa-star"></i> {{localize "LEITURA.Constellation.complete"}}
+                        {{else}}<i class="fa-regular fa-star"></i> {{localize "LEITURA.Constellation.pending"}}{{/if}}
+                    </span>
+                </header>
+                {{#if sel.name}}<h3 class="lc-name">{{sel.name}}</h3>{{/if}}
+                {{#if sel.hint}}
+                <section class="lc-block">
+                    <h4>{{localize "LEITURA.Field.hint"}}</h4>
+                    <p class="lc-text">{{sel.hint}}</p>
+                </section>
+                {{/if}}
+                {{#if sel.full}}
+                <section class="lc-block lc-full {{#if sel.gmOnlyFull}}is-gm-only{{/if}}">
+                    <h4>{{localize "LEITURA.Constellation.fullTitle"}}{{#if sel.gmOnlyFull}} <span class="lc-gm-tag">{{localize "LEITURA.Constellation.gmOnly"}}</span>{{/if}}</h4>
+                    {{#if sel.img}}<img class="lc-img" src="{{sel.img}}" alt="">{{/if}}
+                    <p class="lc-text">{{sel.full}}</p>
+                </section>
+                {{else if sel.img}}
+                <img class="lc-img" src="{{sel.img}}" alt="">
+                {{/if}}
+                {{#if sel.completed}}
+                <section class="lc-block lc-rule">
+                    <h4><i class="fa-solid fa-scroll"></i> {{localize "LEITURA.Constellation.ruleTitle"}}</h4>
+                    <p class="lc-text">{{sel.rule}}</p>
+                </section>
+                {{/if}}
+
+                {{#if sel.holderNames.length}}
+                <p class="lc-holders"><i class="fa-solid fa-hand-holding"></i> {{localize "LEITURA.Constellation.heldBy"}}: {{#each sel.holderNames}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+                {{/if}}
+
+                {{#if isGM}}
+                <section class="lc-gm">
+                    <h4><i class="fa-solid fa-crown"></i> {{localize "LEITURA.Constellation.gmControls"}}</h4>
+                    <button type="button" class="lt-primary" data-action="toggleComplete" data-rev="{{sel.key}}">
+                        {{#if sel.completed}}<i class="fa-regular fa-star"></i> {{localize "LEITURA.Constellation.uncomplete"}}
+                        {{else}}<i class="fa-solid fa-star"></i> {{localize "LEITURA.Constellation.markComplete"}}{{/if}}
+                    </button>
+                    {{#if sel.characters}}
+                    <p class="hint">{{localize "LEITURA.Constellation.holdersHint"}}</p>
+                    <ul class="lc-chars">
+                        {{#each sel.characters}}
+                        <li class="{{#if checked}}is-on{{/if}}" data-action="toggleHolder" data-rev="{{../sel.key}}" data-actor="{{id}}">
+                            <img src="{{img}}" alt=""><span>{{name}}</span>
+                            <i class="fa-solid {{#if checked}}fa-square-check{{else}}fa-square{{/if}}"></i>
+                        </li>
+                        {{/each}}
+                    </ul>
+                    {{/if}}
+                    {{#if sel.isAlly}}
+                    <button type="button" data-action="toggleAllyDown">
+                        <i class="fa-solid fa-skull"></i>
+                        {{#if final.allyDown}}{{localize "LEITURA.Final.allyUp"}}{{else}}{{localize "LEITURA.Final.allyDown"}}{{/if}}
+                    </button>
+                    {{/if}}
+                </section>
+                {{/if}}
+            </article>
+            {{else}}
+            <div class="lc-overview">
+                <h2>{{localize "LEITURA.Constellation.overview"}}</h2>
+                <p class="hint">{{localize "LEITURA.Constellation.overviewHint"}}</p>
+                <ul>
+                    {{#each overview}}
+                    <li class="{{#if completed}}is-complete{{/if}}" data-action="selectRev" data-rev="{{key}}">
+                        <i class="lc-ov-star fa-{{#if completed}}solid{{else}}regular{{/if}} fa-star"></i>
+                        <div>
+                            <span class="lc-ov-label">{{label}}</span>
+                            <span class="lc-ov-part">{{part}}</span>
+                            {{#if name}}<span class="lc-ov-name">{{name}}</span>{{/if}}
+                        </div>
+                    </li>
+                    {{/each}}
+                </ul>
+                <p class="lc-progress">{{localize "LEITURA.Constellation.progress"}}: {{completedCount}}/5</p>
+            </div>
+            {{/if}}
+        {{/unless}}
+
+        {{#if allyPool}}
+        <section class="lc-ally-pool {{#if allyPool.down}}is-down{{/if}}">
+            <h4><i class="fa-solid fa-handshake-angle"></i> {{localize "LEITURA.Final.allyPool"}} · {{allyPool.name}}</h4>
+            <div class="lc-pips">
+                {{#each allyPool.pips}}<span class="lc-pip {{#if full}}is-full{{/if}}"></span>{{/each}}
+            </div>
+            {{#if allyPool.down}}<p class="hint">{{localize "LEITURA.Final.allyIsDown"}}</p>{{/if}}
+            {{#if allyPool.canSpend}}
+            <button type="button" data-action="spendAllyHope"><i class="fa-solid fa-star"></i> {{localize "LEITURA.Final.spendAllyHope"}}</button>
+            <p class="hint">{{localize "LEITURA.Final.spendAllyHint"}}</p>
+            {{/if}}
+            {{#if isGM}}
+            <div class="lc-pool-gm">
+                <button type="button" class="icon" data-action="allyHopeAdjust" data-delta="-1"><i class="fa-solid fa-minus"></i></button>
+                <button type="button" class="icon" data-action="allyHopeAdjust" data-delta="1"><i class="fa-solid fa-plus"></i></button>
+            </div>
+            {{/if}}
+        </section>
+        {{/if}}
+
+        {{#if isGM}}{{#if final.active}}{{#if showdownReady}}
+        <p class="lc-showdown-note"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Final.showdownBonus"}}</p>
+        {{/if}}{{/if}}{{/if}}
+    </div>
+
+    {{#if isGM}}
+    <footer class="lc-gm-footer">
+        {{#if revealed}}
+            {{#if final.active}}
+            <button type="button" class="lc-outcome-btn is-victory" data-action="outcome" data-outcome="victory"><i class="fa-solid fa-sun"></i> {{localize "LEITURA.Final.victoryTitle"}}</button>
+            <button type="button" class="lc-outcome-btn is-defeat" data-action="outcome" data-outcome="defeat"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Final.defeatTitle"}}</button>
+            <button type="button" class="lc-end-quiet" data-action="endFinal"><i class="fa-solid fa-flag-checkered"></i> {{localize "LEITURA.Final.endQuiet"}}</button>
+            {{else if final.outcomeOpen}}
+            <button type="button" class="lt-primary" data-action="closeOutcome"><i class="fa-solid fa-xmark"></i> {{localize "LEITURA.Final.closeForAll"}}</button>
+            <button type="button" class="lc-final-btn" data-action="startFinal"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Final.start"}}</button>
+            {{else}}
+            <button type="button" class="lc-final-btn" data-action="startFinal"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Final.start"}}</button>
+            {{/if}}
+            <div class="lc-gm-row">
+                <button type="button" data-action="openReading" data-tooltip="{{localize "LEITURA.Reading.title"}}"><i class="fa-solid fa-moon"></i></button>
+                <button type="button" data-action="openTable" data-tooltip="{{localize "LEITURA.Table.title"}}"><i class="fa-solid fa-table-list"></i></button>
+                <button type="button" data-action="clearReading" data-tooltip="{{localize "LEITURA.Reading.clearTitle"}}"><i class="fa-solid fa-broom"></i></button>
+            </div>
+        {{else}}
+            <button type="button" class="lt-primary" data-action="readStars"><i class="fa-solid fa-star"></i> {{localize "LEITURA.Menu.read"}}</button>
+            <div class="lc-gm-row">
+                <button type="button" data-action="openReading" data-tooltip="{{localize "LEITURA.Reading.title"}}"><i class="fa-solid fa-moon"></i></button>
+                <button type="button" data-action="openTable" data-tooltip="{{localize "LEITURA.Table.title"}}"><i class="fa-solid fa-table-list"></i></button>
+            </div>
+        {{/if}}
+    </footer>
+    {{/if}}
+</aside>

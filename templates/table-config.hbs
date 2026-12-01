@@ -1,0 +1,52 @@
+<div class="lt-root">
+<div class="lt-table-wrap">
+    <nav class="lt-tabs">
+        {{#each tabs}}
+        <button type="button" class="lt-tab {{#if active}}active{{/if}}" data-action="revTab" data-rev="{{key}}">
+            <i class="{{icon}}"></i>
+            <span class="lt-tab-label">{{label}}</span>
+            <span class="lt-tab-part">{{part}} · {{filled}}/6</span>
+        </button>
+        {{/each}}
+    </nav>
+    <section class="lt-col">
+        <header class="lt-col-head">
+            <h2>{{rev.label}}</h2>
+            <p class="hint">{{rev.help}}</p>
+        </header>
+        <div class="lt-rows">
+            {{#each rev.rows}}
+            <fieldset class="lt-row">
+                <legend><img class="lt-die" src="{{../path}}/assets/dice/face-{{roll}}.png" alt="{{roll}}"></legend>
+                <div class="lt-grid">
+                    <label>{{localize "LEITURA.Field.name"}}
+                        <input type="text" name="rows.{{index}}.name" value="{{name}}">
+                    </label>
+                    <label>{{localize "LEITURA.Field.local"}}
+                        <input type="text" name="rows.{{index}}.local" value="{{local}}" placeholder="{{localize "LEITURA.Field.localPlaceholder"}}">
+                    </label>
+                    <label class="wide">{{localize "LEITURA.Field.hint"}}
+                        <textarea name="rows.{{index}}.hint" rows="2">{{hint}}</textarea>
+                    </label>
+                    <label class="wide">{{localize "LEITURA.Field.full"}}
+                        <textarea name="rows.{{index}}.full" rows="3">{{full}}</textarea>
+                    </label>
+                    <label class="wide lt-img">{{localize "LEITURA.Field.img"}}
+                        <span class="lt-img-row">
+                            <input type="text" name="rows.{{index}}.img" value="{{img}}">
+                            <button type="button" class="icon" data-action="pickImage" data-tooltip="{{localize "LEITURA.Field.pick"}}"><i class="fa-solid fa-file-image"></i></button>
+                        </span>
+                    </label>
+                </div>
+            </fieldset>
+            {{/each}}
+        </div>
+    </section>
+</div>
+<footer class="lt-footer">
+    <button type="button" data-action="importTable"><i class="fa-solid fa-file-import"></i> {{localize "LEITURA.Table.import"}}</button>
+    <button type="button" data-action="exportTable"><i class="fa-solid fa-file-export"></i> {{localize "LEITURA.Table.export"}}</button>
+    <button type="button" data-action="clearColumn"><i class="fa-solid fa-eraser"></i> {{localize "LEITURA.Table.clear"}}</button>
+    <button type="submit" class="lt-primary"><i class="fa-solid fa-floppy-disk"></i> {{localize "LEITURA.Table.save"}}</button>
+</footer>
+</div>

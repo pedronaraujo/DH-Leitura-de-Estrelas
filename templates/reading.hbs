@@ -1,0 +1,68 @@
+<div class="lr-root">
+    {{#if empty}}
+    <div class="lr-empty">
+        <p>{{localize "LEITURA.Reading.none"}}</p>
+        <button type="button" data-action="reroll" class="lt-primary"><i class="fa-solid fa-dice-d6"></i> {{localize "LEITURA.Menu.read"}}</button>
+    </div>
+    {{else}}
+    <header class="lr-dice">
+        <div class="lr-dice-row">
+            {{#each dice}}
+            <figure class="lr-die">
+                <img src="{{img}}" alt="{{value}}">
+                <figcaption>{{localize "LEITURA.Reading.die"}} {{n}}<br><span>{{rev}}</span></figcaption>
+            </figure>
+            {{/each}}
+        </div>
+        <p class="hint">{{#if revealed}}{{localize "LEITURA.Reading.helpRevealed"}}{{else}}{{localize "LEITURA.Reading.help"}}{{/if}}</p>
+    </header>
+
+    <div class="lr-columns">
+        {{#each columns}}
+        <section class="lr-col" data-rev="{{key}}">
+            <header>
+                <img class="lr-col-die" src="{{dieImg}}" alt="">
+                <div>
+                    <h3><i class="{{icon}}"></i> {{label}}</h3>
+                    <span class="lr-part">{{part}}{{#if completed}} · <i class="fa-solid fa-star"></i> {{localize "LEITURA.Constellation.complete"}}{{/if}}</span>
+                </div>
+            </header>
+            <label>{{localize "LEITURA.Reading.dieLabel"}}
+                <select data-change="die" data-rev="{{key}}">
+                    {{#each dieOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                </select>
+            </label>
+            <label>{{localize "LEITURA.Reading.rowLabel"}}
+                <span class="lr-row-pick">
+                    <select data-change="row" data-rev="{{key}}">
+                        {{#each rowOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                    </select>
+                    <button type="button" class="icon" data-action="reloadRow" data-rev="{{key}}" data-tooltip="{{localize "LEITURA.Reading.reloadRow"}}"><i class="fa-solid fa-rotate-left"></i></button>
+                </span>
+            </label>
+            <label>{{localize "LEITURA.Field.name"}}<input type="text" name="{{key}}.name" value="{{name}}"></label>
+            <label>{{localize "LEITURA.Field.local"}}<input type="text" name="{{key}}.local" value="{{local}}"></label>
+            <label>{{localize "LEITURA.Field.hint"}}<textarea name="{{key}}.hint" rows="3">{{hint}}</textarea></label>
+            <label>{{localize "LEITURA.Field.full"}}<textarea name="{{key}}.full" rows="5">{{full}}</textarea></label>
+            <label class="lr-img">{{localize "LEITURA.Field.img"}}
+                <span class="lt-img-row">
+                    <input type="text" name="{{key}}.img" value="{{img}}">
+                    <button type="button" class="icon" data-action="pickImage" data-tooltip="{{localize "LEITURA.Field.pick"}}"><i class="fa-solid fa-file-image"></i></button>
+                </span>
+            </label>
+        </section>
+        {{/each}}
+    </div>
+
+    <footer class="lt-footer">
+        <button type="button" data-action="reroll"><i class="fa-solid fa-dice-d6"></i> {{localize "LEITURA.Reading.reroll"}}</button>
+        <button type="button" data-action="resuggest"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "LEITURA.Reading.resuggest"}}</button>
+        <button type="button" data-action="openConstellation"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Menu.constellation"}}</button>
+        {{#if revealed}}
+        <button type="submit" class="lt-primary"><i class="fa-solid fa-floppy-disk"></i> {{localize "LEITURA.Reading.save"}}</button>
+        {{else}}
+        <button type="button" data-action="reveal" class="lt-primary lt-reveal"><i class="fa-solid fa-star"></i> {{localize "LEITURA.Reading.reveal"}}</button>
+        {{/if}}
+    </footer>
+    {{/if}}
+</div>

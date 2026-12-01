@@ -1,0 +1,166 @@
+{
+    "LEITURA": {
+        "Storage": {
+            "name": "✦ Star Reading (GM data)"
+        },
+        "Menu": {
+            "legend": "Star Reading",
+            "read": "Read the Stars",
+            "table": "Star Table",
+            "constellation": "Constellation"
+        },
+        "Sidebar": {
+            "tab": "Star Reading",
+            "open": "Open the Constellation"
+        },
+        "Dice": {
+            "system": "Starry Sky (Star Reading)",
+            "colorset": "Starry Sky",
+            "texture": "Starry Sky"
+        },
+        "Chat": {
+            "speaker": "The Astromancer",
+            "rollTitle": "Read the Stars",
+            "rollText": "The Astromancer lifts her eyes to the night sky. Five stars answer."
+        },
+        "Part": {
+            "tail": "Tail",
+            "wings": "Wings",
+            "hindLegs": "Hind legs",
+            "frontLegs": "Front legs",
+            "head": "Head",
+            "body": "Body",
+            "breath": "Breath"
+        },
+        "Rev": {
+            "secret": {
+                "label": "Secret's Location",
+                "short": "Secret",
+                "tableHelp": "Where the party must go to learn a secret that could help defeat Forlorne. Fill \"Location\" so the suggestion spreads destinations out.",
+                "rule": "Learning this secret is one of the preparations for reaching the Showdown Location with the upper hand."
+            },
+            "ally": {
+                "label": "Powerful Ally",
+                "short": "Ally",
+                "tableHelp": "Someone who can help the party against Forlorne. In \"Location\", where to find them.",
+                "rule": "In scenes where Forlorne is an adversary, the ally starts with 3 Hope. A PC within Far range of the ally can spend that Hope as if it were their own. If the ally falls unconscious or dies, their Hope can't be used."
+            },
+            "key1": {
+                "label": "Key to Victory I",
+                "short": "Key I",
+                "tableHelp": "A defensive item and where it is. In \"Location\", the place where it can be found.",
+                "rule": "When Forlorne appears, each PC holding this item gains 1d4 Hope."
+            },
+            "key2": {
+                "label": "Key to Victory II",
+                "short": "Key II",
+                "tableHelp": "A weapon that can harm Forlorne and where it is. In \"Location\", the place where it can be found.",
+                "rule": "A PC wielding this weapon gains +1 Proficiency on attacks against Forlorne."
+            },
+            "showdown": {
+                "label": "Showdown Location",
+                "short": "Showdown",
+                "tableHelp": "Where the party will most likely face Forlorne in the final battle.",
+                "rule": "If the party arrives with the secret, the ally and both Keys to Victory, Forlorne appears alone, and her Feed on Fear and Terrifying features are unavailable here."
+            }
+        },
+        "Field": {
+            "name": "Name",
+            "local": "Location",
+            "localPlaceholder": "optional, to spread destinations out",
+            "hint": "Clue",
+            "full": "Full revelation",
+            "img": "Image (shown when lit)",
+            "pick": "Choose image"
+        },
+        "Table": {
+            "title": "Star Table",
+            "save": "Save table",
+            "saved": "Star Table saved.",
+            "import": "Import",
+            "export": "Export",
+            "imported": "Table imported. Review it and save.",
+            "importError": "Couldn't read that file.",
+            "clear": "Clear column",
+            "clearTitle": "Clear column",
+            "clearConfirm": "Erase all six rows of {rev}? (Takes effect when you save.)"
+        },
+        "Reading": {
+            "title": "Night Sky Reading",
+            "none": "No reading in progress.",
+            "die": "Die",
+            "dieLabel": "Die",
+            "dieOption": "Die {n}: {v}",
+            "rowLabel": "Table row",
+            "emptyRow": "(empty)",
+            "customRow": "Custom",
+            "reloadRow": "Reload text from the table",
+            "help": "Suggestion ready: each die went to one revelation, spreading destinations out. Swap dice, pick another row or rewrite the texts. Players are already looking at the empty sky.",
+            "helpRevealed": "Reading revealed. You can still fix texts; missions are marked as done in the constellation.",
+            "reroll": "Roll again",
+            "rerollTitle": "New reading",
+            "rerollConfirm": "A reading has already been revealed. Rolling again erases it and all mission progress. Continue?",
+            "resuggest": "Suggest again",
+            "reveal": "Reveal to the stars",
+            "revealed": "The stars have spoken.",
+            "save": "Save changes",
+            "saved": "Reading updated.",
+            "clearTitle": "Erase reading",
+            "clearConfirm": "Erase the reading and mission progress? The players' sky goes back to empty."
+        },
+        "Constellation": {
+            "title": "Star Reading",
+            "empty": "The stars reveal nothing",
+            "aligning": "The stars are aligning…",
+            "emptyPanel": "When the Astromancer reads the sky, the weredragon constellation will appear here. Each part holds a revelation.",
+            "overview": "The five revelations",
+            "overviewHint": "Tap a part of the constellation or a revelation to see what the stars said.",
+            "progress": "Parts lit",
+            "back": "Back",
+            "complete": "Lit",
+            "pending": "Still dark",
+            "fullTitle": "What the stars revealed",
+            "ruleTitle": "In the final battle",
+            "gmOnly": "GM only",
+            "gmControls": "GM controls",
+            "markComplete": "Mission done: light it",
+            "uncomplete": "Dim it again",
+            "holdersHint": "Who has this item? Used in the final battle.",
+            "heldBy": "Held by"
+        },
+        "Final": {
+            "start": "Start the Final Battle",
+            "end": "End the Final Battle",
+            "startTitle": "Final Battle",
+            "startConfirm": "Start the final battle against Forlorne? The constellation opens for everyone, the ally's Hope resets to 3 and the Keys to Victory take effect.",
+            "banner": "The Final Battle begins",
+            "chatTitle": "The Final Battle begins",
+            "key1Flavor": "Key to Victory I · {item}: Hope",
+            "key1Gain": "{name} carries {item} and gains {n} Hope.",
+            "key2Gain": "{name} wields {item}: +1 Proficiency against Forlorne.",
+            "key2EffectName": "Key to Victory II",
+            "key2EffectDuration": "Until the end of the final battle",
+            "key2EffectDesc": "+1 Proficiency on attacks against Forlorne. Removed when the final battle ends.",
+            "allyReady": "{name} stands with the party with {n} Hope to share.",
+            "showdownBonus": "The party arrived with everything the stars asked for: Forlorne appears alone, without Feed on Fear or Terrifying at this location.",
+            "allyPool": "Ally's Hope",
+            "allyIsDown": "The ally has fallen: their Hope can't be used.",
+            "allyDown": "Ally fell",
+            "allyUp": "Ally is back",
+            "spendAllyHope": "Use 1 of the ally's Hope",
+            "spendAllyHint": "Moves 1 Hope from the ally to your character. Only if they're within Far range.",
+            "allyHopeChat": "{name} receives 1 Hope from {ally} ({n} left).",
+            "allyHopeFull": "Your Hope is full. Spend yours before using the ally's.",
+            "noCharacter": "You don't have an assigned character.",
+            "noGM": "No GM is connected to confirm.",
+            "victoryTitle": "The Weredragon has been defeated",
+            "victorySub": "The stars shine over Whelvia once more.",
+            "victoryConfirm": "Declare victory? The final battle ends, the Keys' effects are removed and the message appears on everyone's screen.",
+            "defeatTitle": "The Weredragon's Reign will continue",
+            "defeatSub": "The sky falls silent, and Whelvia stays beneath the tyrant's wings.",
+            "defeatConfirm": "Declare defeat? The final battle ends, the Keys' effects are removed and the message appears on everyone's screen.",
+            "closeForAll": "Close message for everyone",
+            "endQuiet": "End without an outcome"
+        }
+    }
+}
