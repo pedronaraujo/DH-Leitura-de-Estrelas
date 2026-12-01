@@ -112,7 +112,6 @@
             "title": "Star Reading",
             "empty": "The stars reveal nothing",
             "aligning": "The stars are aligning…",
-            "emptyPanel": "When the Astromancer reads the sky, the weredragon constellation will appear here. Each part holds a revelation.",
             "overview": "The five revelations",
             "overviewHint": "Tap a part of the constellation or a revelation to see what the stars said.",
             "progress": "Parts lit",
