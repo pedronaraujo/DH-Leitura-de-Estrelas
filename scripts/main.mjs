@@ -89,12 +89,15 @@ function onInit() {
     });
     registerSidebarTab();
     foundry.applications.handlebars.loadTemplates(TEMPLATES);
-    game.modules.get(MODULE_ID).api = {
+    const api = {
         ConstellationApp, ReadingApp, TableConfig, LeituraSidebarTab,
         open: () => ConstellationApp.open(),
         read: () => ctl.startReading(),
         controller: ctl
     };
+    const mod = game.modules.get(MODULE_ID);
+    if (mod) mod.api = api;
+    globalThis.LeituraEstrelas = api;
 }
 
 async function onReady() {
