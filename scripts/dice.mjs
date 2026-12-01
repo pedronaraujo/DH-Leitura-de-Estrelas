@@ -75,7 +75,13 @@ export async function rollStars() {
         sound: game.dice3d ? null : CONFIG.sounds.dice,
         flags: { [MODULE_ID]: { roll: true } }
     });
-    if (game.dice3d && msg) await game.dice3d.waitFor3DAnimationByMessageID(msg.id).catch(() => null);
+    // espera os dados 3D pararem, mas nunca trava a leitura se o Dice So Nice não conseguir animar
+    if (game.dice3d && msg) {
+        await Promise.race([
+            game.dice3d.waitFor3DAnimationByMessageID(msg.id).catch(() => null),
+            new Promise(r => setTimeout(r, 12000))
+        ]);
+    }
     return values;
 }
 
