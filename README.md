@@ -26,7 +26,7 @@ Módulo de Foundry VTT (v14) para o sistema **Daggerheart (Foundryborne)** que t
 
 ## Privacidade dos textos
 
-Os textos completos e a tabela ficam num diário oculto ("✦ Leitura das Estrelas (dados do GM)"), sem permissão para jogadores. Só o que já foi revelado vai para o estado público.
+A tabela e os textos completos ficam num diário sem permissão para jogadores ("✦ Leitura das Estrelas (dados do GM)"); a interface dos jogadores só mostra o que já foi revelado. Como todo dado do mundo no Foundry, um jogador que abra o console do navegador ainda consegue ler esse diário.
 
 ## Desenvolvimento
 
