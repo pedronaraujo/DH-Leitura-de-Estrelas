@@ -1,6 +1,7 @@
 export const MODULE_ID = 'dh-leitura-de-estrelas';
 export const SOCKET = `module.${MODULE_ID}`;
-export const PATH = `modules/${MODULE_ID}`;
+/** Raiz do módulo, derivada do próprio arquivo (funciona instalado e em carga de desenvolvimento por CDN). */
+export const PATH = new URL('../', import.meta.url).href.replace(/\/$/, '');
 
 /** As cinco revelações, na ordem do livro, e a parte da constelação que cada uma acende. */
 export const REVELATIONS = [

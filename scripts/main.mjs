@@ -79,7 +79,7 @@ function onSocket(msg) {
 /*  Hooks                                                             */
 /* ---------------------------------------------------------------- */
 
-Hooks.once('init', () => {
+function onInit() {
     game.settings.register(MODULE_ID, 'public', {
         scope: 'world', config: false, type: Object, default: {},
         onChange: value => {
@@ -95,18 +95,31 @@ Hooks.once('init', () => {
         read: () => ctl.startReading(),
         controller: ctl
     };
-});
+}
 
-Hooks.once('ready', async () => {
+async function onReady() {
     game.socket.on(SOCKET, onSocket);
     // não repetir animações antigas ao recarregar a página
     ConstellationApp.markSeen(getPublic().event);
     if (game.user.isActiveGM) await ensureStorage();
-});
+}
+
+if (globalThis.game?.ready) {
+    // carga de desenvolvimento depois do boot (import manual pelo console)
+    onInit();
+    await onReady();
+    ui.sidebar?.render({ force: true });
+    ui.daggerheartMenu?.render?.();
+    console.log(`${MODULE_ID} | carregado em modo de desenvolvimento a partir de ${PATH}`);
+} else {
+    Hooks.once('init', onInit);
+    Hooks.once('ready', onReady);
+}
 
 Hooks.on('renderDaggerheartMenu', injectMenu);
 
-Hooks.once('diceSoNiceReady', dice3d => registerDiceSoNice(dice3d));
+if (game.dice3d) registerDiceSoNice(game.dice3d);
+else Hooks.once('diceSoNiceReady', dice3d => registerDiceSoNice(dice3d));
 
 // nomes de personagens aparecem para os jogadores como "portadores" das Chaves
 Hooks.on('updateActor', (actor, changes) => {

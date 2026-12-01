@@ -30,6 +30,7 @@ export default class TableConfig extends HandlebarsApplicationMixin(ApplicationV
     async _prepareContext() {
         this.draft ??= getGMData().table;
         return {
+            path: PATH,
             tabs: REVELATIONS.map(r => ({
                 key: r.key, icon: r.icon, active: r.key === this.activeRev,
                 label: t(`Rev.${r.key}.label`), part: t(`Part.${r.part}`),

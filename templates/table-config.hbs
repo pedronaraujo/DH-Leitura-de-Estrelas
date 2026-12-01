@@ -17,7 +17,7 @@
         <div class="lt-rows">
             {{#each rev.rows}}
             <fieldset class="lt-row">
-                <legend><img class="lt-die" src="modules/dh-leitura-de-estrelas/assets/dice/face-{{roll}}.png" alt="{{roll}}"></legend>
+                <legend><img class="lt-die" src="{{../path}}/assets/dice/face-{{roll}}.png" alt="{{roll}}"></legend>
                 <div class="lt-grid">
                     <label>{{localize "LEITURA.Field.name"}}
                         <input type="text" name="rows.{{index}}.name" value="{{name}}">
