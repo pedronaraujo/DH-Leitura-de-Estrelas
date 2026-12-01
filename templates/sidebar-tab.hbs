@@ -1,0 +1,24 @@
+<section class="leitura-sidebar">
+    <header>
+        <h2><i class="fa-solid fa-star-and-crescent"></i> {{localize "LEITURA.Constellation.title"}}</h2>
+    </header>
+    <button type="button" class="lt-primary lsb-open" data-action="openConstellation">
+        <i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Sidebar.open"}}
+    </button>
+    {{#if revealed}}
+    <ul class="lsb-list">
+        {{#each items}}
+        <li class="{{#if completed}}is-complete{{/if}}" data-action="openConstellation" data-rev="{{key}}">
+            <i class="fa-{{#if completed}}solid{{else}}regular{{/if}} fa-star"></i>
+            <div>
+                <strong>{{label}}</strong>
+                <span>{{#if name}}{{name}}{{else}}{{part}}{{/if}}</span>
+            </div>
+        </li>
+        {{/each}}
+    </ul>
+    {{#if final}}<p class="lsb-final"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Final.banner"}}</p>{{/if}}
+    {{else}}
+    <p class="lsb-empty">{{localize "LEITURA.Constellation.empty"}}</p>
+    {{/if}}
+</section>

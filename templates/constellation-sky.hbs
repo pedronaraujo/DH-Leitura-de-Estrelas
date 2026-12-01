@@ -1,0 +1,15 @@
+<section class="lc-sky {{#if final}}is-final{{/if}}">
+    <div class="lc-bg">{{{bg}}}</div>
+    <div class="lc-nebula"></div>
+    {{#if svg}}
+    <div class="lc-figure">{{{svg}}}</div>
+    {{else}}
+    <div class="lc-empty">
+        <i class="fa-regular fa-star"></i>
+        <p>{{emptyText}}</p>
+        {{#if pendingText}}<span class="lc-aligning">{{pendingText}}</span>{{/if}}
+    </div>
+    {{/if}}
+    <div class="lc-final-title"><span>{{localize "LEITURA.Final.banner"}}</span></div>
+    <div class="lc-flash"></div>
+</section>

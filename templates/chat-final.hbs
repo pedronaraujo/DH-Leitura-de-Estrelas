@@ -1,0 +1,8 @@
+<div class="leitura-chat leitura-chat-final">
+    <h3><i class="fa-solid fa-dragon"></i> {{title}}</h3>
+    {{#if place}}<p class="leitura-chat-place"><i class="fa-solid fa-location-dot"></i> {{place}}</p>{{/if}}
+    {{#if lines.length}}
+    <ul>{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
+    {{/if}}
+    {{#if showdownNote}}<p class="leitura-chat-note">{{showdownNote}}</p>{{/if}}
+</div>

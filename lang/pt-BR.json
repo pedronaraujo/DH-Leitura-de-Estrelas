@@ -1,0 +1,155 @@
+{
+    "LEITURA": {
+        "Storage": { "name": "✦ Leitura das Estrelas (dados do GM)" },
+        "Menu": {
+            "legend": "Leitura das Estrelas",
+            "read": "Ler as Estrelas",
+            "table": "Tabela das Estrelas",
+            "constellation": "Constelação"
+        },
+        "Sidebar": {
+            "tab": "Leitura das Estrelas",
+            "open": "Abrir a Constelação"
+        },
+        "Dice": {
+            "system": "Céu Estrelado (Leitura das Estrelas)",
+            "colorset": "Céu Estrelado",
+            "texture": "Céu Estrelado"
+        },
+        "Chat": {
+            "speaker": "A Astromante",
+            "rollTitle": "Ler as Estrelas",
+            "rollText": "A Astromante ergue os olhos para o céu noturno. Cinco estrelas respondem."
+        },
+        "Part": {
+            "tail": "Cauda",
+            "wings": "Asas",
+            "hindLegs": "Patas traseiras",
+            "frontLegs": "Patas dianteiras",
+            "head": "Cabeça",
+            "body": "Corpo",
+            "breath": "Sopro"
+        },
+        "Rev": {
+            "secret": {
+                "label": "Local do Segredo",
+                "short": "Segredo",
+                "tableHelp": "Onde o grupo deve ir para descobrir um segredo que pode ajudar a derrotar Forlorne. Use \"Local\" para a sugestão espalhar os destinos.",
+                "rule": "Descobrir este segredo é um dos preparativos para chegar ao Local do Confronto em vantagem."
+            },
+            "ally": {
+                "label": "Aliado Poderoso",
+                "short": "Aliado",
+                "tableHelp": "Quem pode ajudar o grupo contra Forlorne. Em \"Local\", onde encontrá-lo.",
+                "rule": "Nas cenas em que Forlorne é adversária, o aliado começa com 3 de Hope. Um PJ a até alcance Distante dele pode gastar essa Hope como se fosse sua. Se o aliado cair inconsciente ou morrer, a Hope dele não pode mais ser usada."
+            },
+            "key1": {
+                "label": "Chave da Vitória I",
+                "short": "Chave I",
+                "tableHelp": "Um item defensivo e onde ele está. Em \"Local\", o lugar onde ele se encontra.",
+                "rule": "Quando Forlorne aparece, cada PJ que carrega este item ganha 1d4 de Hope."
+            },
+            "key2": {
+                "label": "Chave da Vitória II",
+                "short": "Chave II",
+                "tableHelp": "Uma arma capaz de ferir Forlorne e onde ela está. Em \"Local\", o lugar onde ela se encontra.",
+                "rule": "Quem empunha esta arma recebe +1 de Proficiência nos ataques contra Forlorne."
+            },
+            "showdown": {
+                "label": "Local do Confronto",
+                "short": "Confronto",
+                "tableHelp": "Onde o grupo provavelmente enfrentará Forlorne na batalha final.",
+                "rule": "Se o grupo chegar aqui com o segredo, o aliado e as duas Chaves da Vitória, Forlorne aparece sozinha, e as habilidades Feed on Fear e Terrifying dela ficam indisponíveis neste local."
+            }
+        },
+        "Field": {
+            "name": "Nome",
+            "local": "Local",
+            "localPlaceholder": "opcional, para espalhar os destinos",
+            "hint": "Pista",
+            "full": "Revelação completa",
+            "img": "Imagem (aparece ao acender)",
+            "pick": "Escolher imagem"
+        },
+        "Table": {
+            "title": "Tabela das Estrelas",
+            "save": "Salvar tabela",
+            "saved": "Tabela das Estrelas salva.",
+            "import": "Importar",
+            "export": "Exportar",
+            "imported": "Tabela importada. Confira e salve.",
+            "importError": "Não foi possível ler esse arquivo.",
+            "clear": "Limpar coluna",
+            "clearTitle": "Limpar coluna",
+            "clearConfirm": "Apagar as seis linhas de {rev}? (Só vale depois de salvar.)"
+        },
+        "Reading": {
+            "title": "Leitura do Céu Noturno",
+            "none": "Nenhuma leitura em andamento.",
+            "die": "Dado",
+            "dieLabel": "Dado",
+            "dieOption": "Dado {n}: {v}",
+            "rowLabel": "Linha da tabela",
+            "emptyRow": "(vazia)",
+            "customRow": "Personalizado",
+            "reloadRow": "Recarregar o texto da tabela",
+            "help": "Sugestão pronta: cada dado foi para uma revelação, espalhando os destinos. Troque dados, escolha outra linha ou reescreva os textos. Os jogadores já estão diante do céu vazio.",
+            "helpRevealed": "Leitura revelada. Você ainda pode corrigir textos; as missões são marcadas como cumpridas na constelação.",
+            "reroll": "Rolar de novo",
+            "rerollTitle": "Nova leitura",
+            "rerollConfirm": "Já existe uma leitura revelada. Rolar de novo apaga a leitura atual e o progresso das missões. Continuar?",
+            "resuggest": "Refazer sugestão",
+            "reveal": "Revelar às estrelas",
+            "revealed": "As estrelas falaram.",
+            "save": "Salvar alterações",
+            "saved": "Leitura atualizada.",
+            "clearTitle": "Apagar leitura",
+            "clearConfirm": "Apagar a leitura e o progresso das missões? O céu dos jogadores volta a ficar vazio."
+        },
+        "Constellation": {
+            "title": "Leitura das Estrelas",
+            "empty": "As estrelas não revelam nada",
+            "aligning": "As estrelas estão se alinhando…",
+            "emptyPanel": "Quando a Astromante ler o céu, a constelação do weredragon aparecerá aqui. Cada parte guarda uma revelação.",
+            "overview": "As cinco revelações",
+            "overviewHint": "Toque numa parte da constelação ou numa revelação para ver o que as estrelas disseram.",
+            "progress": "Partes acesas",
+            "back": "Voltar",
+            "complete": "Acesa",
+            "pending": "Ainda apagada",
+            "fullTitle": "O que as estrelas revelaram",
+            "ruleTitle": "Na batalha final",
+            "gmOnly": "só o GM vê",
+            "gmControls": "Controles do GM",
+            "markComplete": "Missão cumprida: acender",
+            "uncomplete": "Apagar de novo",
+            "holdersHint": "Quem está com este item? Vale na batalha final.",
+            "heldBy": "Com"
+        },
+        "Final": {
+            "start": "Iniciar a Batalha Final",
+            "end": "Encerrar a Batalha Final",
+            "startTitle": "Batalha Final",
+            "startConfirm": "Iniciar a batalha final contra Forlorne? A constelação abre para todos, a Hope do aliado volta a 3 e os efeitos das Chaves da Vitória são aplicados.",
+            "banner": "A Batalha Final começa",
+            "chatTitle": "A Batalha Final começa",
+            "key1Gain": "{name} carrega {item} e ganha {n} de Hope.",
+            "key2Gain": "{name} empunha {item}: +1 de Proficiência contra Forlorne.",
+            "key2EffectName": "Chave da Vitória II",
+            "key2EffectDuration": "Até o fim da batalha final",
+            "key2EffectDesc": "+1 de Proficiência nos ataques contra Forlorne. Removido ao encerrar a batalha final.",
+            "allyReady": "{name} está ao lado do grupo com {n} de Hope para compartilhar.",
+            "showdownBonus": "O grupo chegou com tudo o que as estrelas pediram: Forlorne aparece sozinha, sem Feed on Fear nem Terrifying neste local.",
+            "allyPool": "Hope do Aliado",
+            "allyIsDown": "O aliado caiu: a Hope dele não pode ser usada.",
+            "allyDown": "Aliado caiu",
+            "allyUp": "Aliado voltou",
+            "spendAllyHope": "Usar 1 Hope do aliado",
+            "spendAllyHint": "Passa 1 Hope do aliado para o seu personagem. Só se ele estiver a até alcance Distante.",
+            "allyHopeChat": "{name} recebe 1 Hope de {ally} (restam {n}).",
+            "allyHopeFull": "Sua Hope está cheia. Gaste a sua antes de usar a do aliado.",
+            "noCharacter": "Você não tem um personagem atribuído.",
+            "noGM": "Nenhum GM conectado para confirmar."
+        }
+    }
+}
