@@ -19,9 +19,9 @@
             "texture": "Starry Sky"
         },
         "Chat": {
-            "speaker": "Star Reading",
+            "speaker": "The Astromancer",
             "rollTitle": "Read the Stars",
-            "rollText": "The night sky answers. Five stars light up."
+            "rollText": "The Astromancer lifts her eyes to the night sky. Five stars answer."
         },
         "Part": {
             "tail": "Tail",

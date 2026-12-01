@@ -19,9 +19,9 @@
             "texture": "Céu Estrelado"
         },
         "Chat": {
-            "speaker": "Leitura das Estrelas",
+            "speaker": "A Astromante",
             "rollTitle": "Ler as Estrelas",
-            "rollText": "O céu noturno responde. Cinco estrelas se acendem."
+            "rollText": "A Astromante ergue os olhos para o céu noturno. Cinco estrelas respondem."
         },
         "Part": {
             "tail": "Cauda",
