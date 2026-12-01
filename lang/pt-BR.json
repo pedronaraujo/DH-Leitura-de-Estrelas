@@ -1,6 +1,8 @@
 {
     "LEITURA": {
-        "Storage": { "name": "✦ Leitura das Estrelas (dados do GM)" },
+        "Storage": {
+            "name": "✦ Leitura das Estrelas (dados do GM)"
+        },
         "Menu": {
             "legend": "Leitura das Estrelas",
             "read": "Ler as Estrelas",
@@ -150,7 +152,15 @@
             "allyHopeChat": "{name} recebe 1 Hope de {ally} (restam {n}).",
             "allyHopeFull": "Sua Hope está cheia. Gaste a sua antes de usar a do aliado.",
             "noCharacter": "Você não tem um personagem atribuído.",
-            "noGM": "Nenhum GM conectado para confirmar."
+            "noGM": "Nenhum GM conectado para confirmar.",
+            "victoryTitle": "A Draconisa foi derrotada",
+            "victorySub": "As estrelas voltam a brilhar sobre Whelvia.",
+            "victoryConfirm": "Declarar a vitória? A batalha final termina, os efeitos das Chaves saem e a mensagem aparece na tela de todos.",
+            "defeatTitle": "O Reinado da Draconisa continuará",
+            "defeatSub": "O céu se cala, e Whelvia segue sob as asas da tirana.",
+            "defeatConfirm": "Declarar a derrota? A batalha final termina, os efeitos das Chaves saem e a mensagem aparece na tela de todos.",
+            "closeForAll": "Fechar mensagem para todos",
+            "endQuiet": "Encerrar sem desfecho"
         }
     }
 }

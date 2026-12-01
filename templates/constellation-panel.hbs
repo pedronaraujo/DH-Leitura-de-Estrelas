@@ -121,7 +121,12 @@
     <footer class="lc-gm-footer">
         {{#if revealed}}
             {{#if final.active}}
-            <button type="button" class="lc-final-btn is-active" data-action="endFinal"><i class="fa-solid fa-flag-checkered"></i> {{localize "LEITURA.Final.end"}}</button>
+            <button type="button" class="lc-outcome-btn is-victory" data-action="outcome" data-outcome="victory"><i class="fa-solid fa-sun"></i> {{localize "LEITURA.Final.victoryTitle"}}</button>
+            <button type="button" class="lc-outcome-btn is-defeat" data-action="outcome" data-outcome="defeat"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Final.defeatTitle"}}</button>
+            <button type="button" class="lc-end-quiet" data-action="endFinal"><i class="fa-solid fa-flag-checkered"></i> {{localize "LEITURA.Final.endQuiet"}}</button>
+            {{else if final.outcomeOpen}}
+            <button type="button" class="lt-primary" data-action="closeOutcome"><i class="fa-solid fa-xmark"></i> {{localize "LEITURA.Final.closeForAll"}}</button>
+            <button type="button" class="lc-final-btn" data-action="startFinal"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Final.start"}}</button>
             {{else}}
             <button type="button" class="lc-final-btn" data-action="startFinal"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Final.start"}}</button>
             {{/if}}

@@ -19,7 +19,7 @@ export function defaultGMData() {
     return {
         table: emptyTable(),
         reading: null,
-        final: { active: false, allyHope: ALLY_HOPE_MAX, allyDown: false, holders: { key1: [], key2: [] } }
+        final: { active: false, allyHope: ALLY_HOPE_MAX, allyDown: false, holders: { key1: [], key2: [] }, outcome: null, outcomeOpen: false }
     };
 }
 
@@ -99,6 +99,8 @@ export function computePublic(data, event) {
         parts,
         final: {
             active: !!data.final.active,
+            outcome: data.final.outcome ?? null,
+            outcomeOpen: !!data.final.outcomeOpen,
             allyHope: data.final.allyHope,
             allyDown: !!data.final.allyDown,
             allyAvailable,

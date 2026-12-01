@@ -6,6 +6,7 @@ import ConstellationApp from './apps/constellation.mjs';
 import ReadingApp from './apps/reading.mjs';
 import TableConfig from './apps/table-config.mjs';
 import LeituraSidebarTab from './apps/sidebar-tab.mjs';
+import { battleFX } from './battle-fx.mjs';
 
 const TEMPLATES = [
     'table-config', 'reading', 'constellation-sky', 'constellation-panel', 'chat-roll', 'chat-final', 'sidebar-tab'
@@ -113,6 +114,8 @@ async function onReady() {
     game.socket.on(SOCKET, onSocket);
     // não repetir animações antigas ao recarregar a página
     ConstellationApp.markSeen(getPublic().event);
+    // fogo ou mensagem de desfecho continuam visíveis depois de recarregar a página
+    battleFX.sync(getPublic(), null);
     if (game.user.isActiveGM) await ensureStorage();
 }
 

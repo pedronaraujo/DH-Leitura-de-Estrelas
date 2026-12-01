@@ -1,6 +1,8 @@
 {
     "LEITURA": {
-        "Storage": { "name": "✦ Star Reading (GM data)" },
+        "Storage": {
+            "name": "✦ Star Reading (GM data)"
+        },
         "Menu": {
             "legend": "Star Reading",
             "read": "Read the Stars",
@@ -150,7 +152,15 @@
             "allyHopeChat": "{name} receives 1 Hope from {ally} ({n} left).",
             "allyHopeFull": "Your Hope is full. Spend yours before using the ally's.",
             "noCharacter": "You don't have an assigned character.",
-            "noGM": "No GM is connected to confirm."
+            "noGM": "No GM is connected to confirm.",
+            "victoryTitle": "The Weredragon has been defeated",
+            "victorySub": "The stars shine over Whelvia once more.",
+            "victoryConfirm": "Declare victory? The final battle ends, the Keys' effects are removed and the message appears on everyone's screen.",
+            "defeatTitle": "The Weredragon's Reign will continue",
+            "defeatSub": "The sky falls silent, and Whelvia stays beneath the tyrant's wings.",
+            "defeatConfirm": "Declare defeat? The final battle ends, the Keys' effects are removed and the message appears on everyone's screen.",
+            "closeForAll": "Close message for everyone",
+            "endQuiet": "End without an outcome"
         }
     }
 }

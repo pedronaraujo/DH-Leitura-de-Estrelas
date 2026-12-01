@@ -1,6 +1,7 @@
 import { MODULE_ID, PATH, SOCKET, REVELATIONS, REV_KEYS, REV_BY_KEY, PART_TO_REV, ALLY_HOPE_MAX, t } from '../constants.mjs';
 import { getPublic, getGMData } from '../state.mjs';
 import * as ctl from '../controller.mjs';
+import { battleFX } from '../battle-fx.mjs';
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -48,6 +49,8 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
             spendAllyHope: ConstellationApp.#onSpendAllyHope,
             startFinal: ConstellationApp.#onStartFinal,
             endFinal: ConstellationApp.#onEndFinal,
+            outcome: ConstellationApp.#onOutcome,
+            closeOutcome: () => ctl.closeOutcome(),
             clearReading: () => ctl.clearReading(),
             openReading: ConstellationApp.#onOpenReading,
             openTable: ConstellationApp.#onOpenTable,
@@ -257,6 +260,15 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
         if (ok) await ctl.startFinalBattle();
     }
 
+    static async #onOutcome(_e, el) {
+        const outcome = el.dataset.outcome;
+        const ok = await foundry.applications.api.DialogV2.confirm({
+            window: { title: t(outcome === 'victory' ? 'Final.victoryTitle' : 'Final.defeatTitle') },
+            content: `<p>${t(outcome === 'victory' ? 'Final.victoryConfirm' : 'Final.defeatConfirm')}</p>`
+        });
+        if (ok) await ctl.declareOutcome(outcome);
+    }
+
     static async #onEndFinal() {
         await ctl.endFinalBattle();
     }
@@ -281,6 +293,7 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
         const ev = pub?.event;
         const fresh = ev?.id && !playedEvents.has(ev.id) && Date.now() - (ev.at ?? 0) < 60000;
         if (fresh) playedEvents.add(ev.id);
+        battleFX.sync(pub, fresh ? ev : null);
         const app = this.instance;
 
         if (!fresh) {

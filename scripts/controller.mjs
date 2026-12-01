@@ -1,5 +1,5 @@
 import { MODULE_ID, PATH, REV_KEYS, ALLY_HOPE_MAX, t } from './constants.mjs';
-import { getGMData, setGMData } from './state.mjs';
+import { getGMData, setGMData, defaultGMData } from './state.mjs';
 import { rollStars, suggestAssignment } from './dice.mjs';
 
 /** Monta um espaço de revelação a partir de uma linha da tabela. */
@@ -29,7 +29,7 @@ export async function startReading() {
     }
     // a janela abre para todos antes da rolagem terminar, com o céu ainda vazio
     data.reading = null;
-    data.final = { active: false, allyHope: ALLY_HOPE_MAX, allyDown: false, holders: { key1: [], key2: [] } };
+    data.final = defaultGMData().final;
     await removeFinalEffects();
     await setGMData(data, { kind: 'open' });
 
@@ -75,7 +75,7 @@ export async function clearReading() {
     const data = getGMData();
     await removeFinalEffects();
     data.reading = null;
-    data.final = { active: false, allyHope: ALLY_HOPE_MAX, allyDown: false, holders: { key1: [], key2: [] } };
+    data.final = defaultGMData().final;
     await setGMData(data, { kind: 'clear' });
 }
 
@@ -139,6 +139,8 @@ export async function startFinalBattle() {
     if (!data.reading?.revealed) return;
     data.final.active = true;
     data.final.allyHope = ALLY_HOPE_MAX;
+    data.final.outcome = null;
+    data.final.outcomeOpen = false;
     await setGMData(data, { kind: 'final' });
 
     // espera a animação começar antes de aplicar os efeitos (o fogo verde é a "largada")
@@ -177,6 +179,34 @@ export async function startFinalBattle() {
         showdownNote: s.showdown.completed && allPrepared ? t('Final.showdownBonus') : null
     });
     await ChatMessage.create({ speaker: { alias: t('Chat.speaker') }, content, flags: { [MODULE_ID]: { final: true } } });
+}
+
+/**
+ * GM declara o desfecho: encerra a batalha (remove os efeitos) e mostra a mensagem para todos.
+ * @param {'victory'|'defeat'} outcome
+ */
+export async function declareOutcome(outcome) {
+    const data = getGMData();
+    data.final.active = false;
+    data.final.outcome = outcome;
+    data.final.outcomeOpen = true;
+    await removeFinalEffects();
+    await setGMData(data, { kind: outcome });
+    const title = t(outcome === 'victory' ? 'Final.victoryTitle' : 'Final.defeatTitle');
+    const sub = t(outcome === 'victory' ? 'Final.victorySub' : 'Final.defeatSub');
+    await ChatMessage.create({
+        speaker: { alias: t('Chat.speaker') },
+        content: `<div class="leitura-chat leitura-chat-outcome is-${outcome}"><h3><i class="fa-solid fa-${outcome === 'victory' ? 'sun' : 'dragon'}"></i> ${title}</h3><p>${sub}</p></div>`,
+        flags: { [MODULE_ID]: { outcome } }
+    });
+}
+
+/** GM fecha a mensagem de desfecho na tela de todos. */
+export async function closeOutcome() {
+    if (!game.user.isGM) return;
+    const data = getGMData();
+    data.final.outcomeOpen = false;
+    await setGMData(data, { kind: 'closeOutcome' });
 }
 
 export async function endFinalBattle() {
