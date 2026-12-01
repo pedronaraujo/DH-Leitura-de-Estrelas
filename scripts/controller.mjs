@@ -151,7 +151,11 @@ export async function startFinalBattle() {
             const actor = game.actors.get(id);
             if (!actor) continue;
             const roll = await new Roll('1d4').evaluate();
-            if (game.dice3d) await game.dice3d.showForRoll(roll, game.user, true);
+            // a mensagem mostra o dado (e o Dice So Nice anima sozinho); não esperamos a animação
+            await roll.toMessage({
+                speaker: ChatMessage.getSpeaker({ actor }),
+                flavor: t('Final.key1Flavor', { item: s.key1.name || t('Rev.key1.label') })
+            });
             await actor.modifyResource([{ key: 'hope', value: roll.total }]);
             lines.push(t('Final.key1Gain', { name: actor.name, n: roll.total, item: s.key1.name || t('Rev.key1.label') }));
         }

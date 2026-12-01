@@ -133,6 +133,7 @@
             "startConfirm": "Start the final battle against Forlorne? The constellation opens for everyone, the ally's Hope resets to 3 and the Keys to Victory take effect.",
             "banner": "The Final Battle begins",
             "chatTitle": "The Final Battle begins",
+            "key1Flavor": "Key to Victory I · {item}: Hope",
             "key1Gain": "{name} carries {item} and gains {n} Hope.",
             "key2Gain": "{name} wields {item}: +1 Proficiency against Forlorne.",
             "key2EffectName": "Key to Victory II",

@@ -133,6 +133,7 @@
             "startConfirm": "Iniciar a batalha final contra Forlorne? A constelação abre para todos, a Hope do aliado volta a 3 e os efeitos das Chaves da Vitória são aplicados.",
             "banner": "A Batalha Final começa",
             "chatTitle": "A Batalha Final começa",
+            "key1Flavor": "Chave da Vitória I · {item}: Hope",
             "key1Gain": "{name} carrega {item} e ganha {n} de Hope.",
             "key2Gain": "{name} empunha {item}: +1 de Proficiência contra Forlorne.",
             "key2EffectName": "Chave da Vitória II",
