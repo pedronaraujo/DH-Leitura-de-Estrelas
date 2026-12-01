@@ -18,7 +18,7 @@ Módulo de Foundry VTT (v14) para o sistema **Daggerheart (Foundryborne)** que t
   | Cabeça | Local do Confronto |
 
   Antes da missão, a parte fica apagada e mostra a pista. Quando o GM marca a missão como cumprida, a janela abre para todos e a parte se acende, liberando a revelação completa e a imagem. Sem leitura revelada, aparece o céu vazio com "As estrelas não revelam nada".
-- **Batalha Final** (botão do GM na constelação): a constelação brilha em roxo e o weredragon cospe fogo verde. Enquanto ela dura:
+- **Batalha Final** (botão do GM na constelação): a constelação brilha em roxo, o weredragon cospe fogo verde e chamas roxas e verdes tomam as bordas da cena para todos (o tamanho acompanha a tela). Para encerrar, o GM escolhe **A Draconisa foi derrotada** (fogo vira brasa dourada, clarão e estrelas) ou **O Reinado da Draconisa continuará** (o fogo avança e a cena escurece). A mensagem fica na tela de todos até o GM clicar em **Fechar mensagem para todos**. Enquanto a batalha dura:
   - Hope do Aliado: 3 de Hope que os jogadores podem usar pela constelação (se o aliado foi conquistado e não caiu).
   - Chave da Vitória I: cada portador marcado pelo GM ganha 1d4 de Hope no início.
   - Chave da Vitória II: cada portador recebe um efeito de +1 de Proficiência, removido ao encerrar a batalha.

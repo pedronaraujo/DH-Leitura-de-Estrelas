@@ -176,6 +176,7 @@ class BattleFX {
     fireOn() {
         this.ensure();
         if (this.mode === 'fire') return;
+        this.sparks.length = 0;
         this.mode = 'fire';
         this.target = 1;
         this.#cls('add', 'on');
@@ -221,6 +222,7 @@ class BattleFX {
                 setTimeout(() => { if (this.mode === 'win') { this.mode = 'off'; this.target = 0; } }, 2600);
             } else { this.mode = 'off'; this.target = 0; }
         } else {
+            this.sparks.length = 0;
             this.mode = 'lose';
             this.target = 2.2;
             this.#cls('add', 'on', 'play-lose');
