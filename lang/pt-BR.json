@@ -19,9 +19,9 @@
             "texture": "Céu Estrelado"
         },
         "Chat": {
-            "speaker": "A Astromante",
+            "speaker": "Leitura das Estrelas",
             "rollTitle": "Ler as Estrelas",
-            "rollText": "A Astromante ergue os olhos para o céu noturno. Cinco estrelas respondem."
+            "rollText": "O céu noturno responde. Cinco estrelas se acendem."
         },
         "Part": {
             "tail": "Cauda",
@@ -112,7 +112,6 @@
             "title": "Leitura das Estrelas",
             "empty": "As estrelas não revelam nada",
             "aligning": "As estrelas estão se alinhando…",
-            "emptyPanel": "Quando a Astromante ler o céu, a constelação do weredragon aparecerá aqui. Cada parte guarda uma revelação.",
             "overview": "As cinco revelações",
             "overviewHint": "Toque numa parte da constelação ou numa revelação para ver o que as estrelas disseram.",
             "progress": "Partes acesas",

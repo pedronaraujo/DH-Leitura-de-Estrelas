@@ -73,7 +73,8 @@
     background: var(--le-deep);
 }
 
-.leitura-estrelas button {
+.leitura-estrelas :where(.window-content) button,
+.leitura-sidebar button {
     background: rgba(185, 168, 255, 0.08);
     border: 1px solid var(--le-line);
     color: var(--le-text);
@@ -82,19 +83,20 @@
     transition: background 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
 
-.leitura-estrelas button:hover {
+.leitura-estrelas :where(.window-content) button:hover,
+.leitura-sidebar button:hover {
     background: rgba(185, 168, 255, 0.18);
     border-color: var(--le-accent);
     box-shadow: 0 0 10px rgba(185, 168, 255, 0.35);
 }
 
-.leitura-estrelas button.lt-primary {
+.leitura-estrelas :where(.window-content) button.lt-primary {
     background: linear-gradient(180deg, #4b3aa8, #2b1f6e);
     border-color: var(--le-accent);
     font-weight: 600;
 }
 
-.leitura-estrelas button.icon {
+.leitura-estrelas :where(.window-content) button.icon {
     flex: 0 0 32px;
     width: 32px;
 }
