@@ -1,7 +1,13 @@
 export const MODULE_ID = 'dh-leitura-de-estrelas';
 export const SOCKET = `module.${MODULE_ID}`;
 /** Raiz do módulo, derivada do próprio arquivo (funciona instalado e em carga de desenvolvimento por CDN). */
-export const PATH = new URL('../', import.meta.url).href.replace(/\/$/, '');
+const ROOT_URL = new URL('../', import.meta.url);
+export const IS_DEV_LOAD = ROOT_URL.origin !== globalThis.location?.origin;
+/* Instalado: caminho relativo ("modules/dh-leitura-de-estrelas"), que é o que o Foundry usa para templates.
+   Carga de desenvolvimento por CDN: URL absoluta. */
+export const PATH = IS_DEV_LOAD
+    ? ROOT_URL.href.replace(/\/$/, '')
+    : decodeURIComponent(ROOT_URL.pathname).replace(/^\//, '').replace(/\/$/, '');
 
 /** As cinco revelações, na ordem do livro, e a parte da constelação que cada uma acende. */
 export const REVELATIONS = [

@@ -122,7 +122,7 @@ function key2EffectData() {
 
 async function applyKey2Effects(ids) {
     for (const actor of game.actors.filter(a => a.type === 'character')) {
-        const has = actor.effects.filter(e => e.getFlag(MODULE_ID, EFFECT_FLAG));
+        const has = actor.effects.filter(e => foundry.utils.getProperty(e, `flags.${MODULE_ID}.${EFFECT_FLAG}`));
         const want = ids.includes(actor.id);
         if (want && !has.length) await actor.createEmbeddedDocuments('ActiveEffect', [key2EffectData()]);
         if (!want && has.length) await actor.deleteEmbeddedDocuments('ActiveEffect', has.map(e => e.id));

@@ -24,7 +24,7 @@ export function defaultGMData() {
 }
 
 export function getStorage() {
-    return game.journal.find(j => j.getFlag(MODULE_ID, STORAGE_FLAG));
+    return game.journal.find(j => foundry.utils.getProperty(j, `flags.${MODULE_ID}.${STORAGE_FLAG}`));
 }
 
 export async function ensureStorage() {
@@ -52,7 +52,7 @@ function normalize(data) {
 }
 
 export function getGMData() {
-    const raw = getStorage()?.getFlag(MODULE_ID, 'gm');
+    const raw = foundry.utils.getProperty(getStorage() ?? {}, `flags.${MODULE_ID}.gm`);
     let parsed = null;
     try { parsed = raw ? JSON.parse(raw) : null; } catch (e) { console.error(`${MODULE_ID} | dados corrompidos`, e); }
     return normalize(parsed);

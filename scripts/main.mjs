@@ -1,4 +1,4 @@
-import { MODULE_ID, PATH, SOCKET, t } from './constants.mjs';
+import { MODULE_ID, PATH, SOCKET, IS_DEV_LOAD, t } from './constants.mjs';
 import { ensureStorage, getPublic, refreshPublic } from './state.mjs';
 import { registerDiceSoNice } from './dice.mjs';
 import * as ctl from './controller.mjs';
@@ -79,6 +79,14 @@ function onSocket(msg) {
 /*  Hooks                                                             */
 /* ---------------------------------------------------------------- */
 
+/** Na carga por CDN o servidor não acha os arquivos: compila os templates no próprio cliente. */
+async function devTemplates() {
+    for (const path of TEMPLATES) {
+        const src = await fetch(path).then(r => r.text());
+        Handlebars.registerPartial(path, Handlebars.compile(src));
+    }
+}
+
 function onInit() {
     game.settings.register(MODULE_ID, 'public', {
         scope: 'world', config: false, type: Object, default: {},
@@ -88,7 +96,8 @@ function onInit() {
         }
     });
     registerSidebarTab();
-    foundry.applications.handlebars.loadTemplates(TEMPLATES);
+    if (IS_DEV_LOAD) devTemplates();
+    else foundry.applications.handlebars.loadTemplates(TEMPLATES);
     const api = {
         ConstellationApp, ReadingApp, TableConfig, LeituraSidebarTab,
         open: () => ConstellationApp.open(),
@@ -110,6 +119,7 @@ async function onReady() {
 if (globalThis.game?.ready) {
     // carga de desenvolvimento depois do boot (import manual pelo console)
     onInit();
+    await devTemplates();
     await onReady();
     ui.sidebar?.render({ force: true });
     ui.daggerheartMenu?.render?.();
