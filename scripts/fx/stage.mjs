@@ -103,7 +103,7 @@ export class BattleStage {
         this.t = t;
         this.ended = kind === 'burn' || t >= DURATION[kind];
         this.last = 0;
-        this.skip = 0;
+        this.since = performance.now();
         this.slow = 0;
         this.root.classList.add('is-on');
         this.root.classList.toggle('is-cinematic', kind !== 'burn');
@@ -117,6 +117,9 @@ export class BattleStage {
         this.raf = requestAnimationFrame(this.#loop);
         // o fogo permanente roda a 30 quadros por segundo para poupar a mesa
         if (this.kind === 'burn' && now - this.last < 30) return;
+        // aba que estava escondida: alcança a mesa em vez de tocar tudo atrasado
+        const gap = now - (this.last || this.since);
+        if (gap > 2500 && !this.ended) this.t = Math.min(DURATION[this.kind], this.t + gap / 1000);
         const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0.016;
         this.last = now;
         // máquina lenta: baixa a resolução em vez de engasgar
