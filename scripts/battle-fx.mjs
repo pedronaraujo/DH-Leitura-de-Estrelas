@@ -34,6 +34,9 @@ class BattleFX {
     running = false;
     last = 0;
     clock = 0;
+    /** nitidez das cenas; cai sozinha se o computador não acompanhar */
+    detail = 1;
+    slow = 0;
     /** desfecho mostrado agora: 'victory' | 'defeat' | null */
     shown = null;
 
@@ -80,7 +83,12 @@ class BattleFX {
             const data = await loadDragon();
             const cv = this.root.querySelector('canvas');
             if (this.gl) return this.gl;
-            this.gl = new BattleGL(cv, data);
+            this.loading ??= new BattleGL(cv, data);
+            const engine = this.loading;
+            await engine.ready;
+            if (this.gl) return this.gl;
+            this.gl = engine;
+            this.loading = null;
             cv.addEventListener('webglcontextlost', ev => {
                 ev.preventDefault();
                 this.gl = null;
@@ -91,9 +99,16 @@ class BattleFX {
             this.#size();
         } catch (err) {
             console.warn(`${MODULE_ID} | sem WebGL para a Batalha Final:`, err);
-            this.gl = null;
+            this.gl = this.loading = null;
         }
         return this.gl;
+    }
+
+    /** Deixa tudo compilado antes da hora, para a abertura começar no clique. */
+    prepare() {
+        if (reduced()) return;
+        this.ensure();
+        this.#engine();
     }
 
     #simple(on) {
@@ -105,7 +120,7 @@ class BattleFX {
         const cv = this.gl?.canvas;
         if (!cv) return;
         const w = this.root.clientWidth, h = this.root.clientHeight;
-        const k = this.scene === 'fire' || this.scene === 'off' ? 0.55 : Math.min(1, 1600 / Math.max(w, h));
+        const k = this.scene === 'fire' || this.scene === 'off' ? 0.55 : Math.min(1, 1600 / Math.max(w, h)) * this.detail;
         const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
         if (cv.width !== W) cv.width = W;
         if (cv.height !== H) cv.height = H;
@@ -117,7 +132,12 @@ class BattleFX {
         // na luta e atrás da mensagem, 30 quadros por segundo bastam: sobra placa para o mapa
         const step = this.scene === 'fire' || now - this.sceneAt > 9000 ? 31 : 0;
         if (this.last && now - this.last < step) return;
-        const dt = Math.min(0.1, this.last ? (now - this.last) / 1000 : 0.016);
+        const gap = this.last ? now - this.last : 16;
+        if (!step && this.detail > 0.6) {
+            this.slow = gap > 40 && gap < 400 ? this.slow + 1 : Math.max(0, this.slow - 1);
+            if (this.slow > 12) { this.detail -= 0.2; this.slow = 0; this.#size(); }
+        }
+        const dt = Math.min(0.1, gap / 1000);
         this.last = now;
         this.clock = (this.clock + dt) % 3600;
         const goal = this.scene === 'off' ? 0 : 1;
@@ -147,8 +167,8 @@ class BattleFX {
     /** @param {string} scene  @param {number} skip  segundos já passados (ao recarregar a página) */
     #go(scene, skip = 0) {
         // vindo da abertura ou da luta, a cena nova assume sem apagar
-        if (this.scene === 'off' && scene === 'fire') this.alpha = 0;
-        else if (scene !== 'off') this.alpha = Math.max(this.alpha, scene === 'fire' ? 1 : this.alpha || 0.02);
+        // (a abertura já tem a própria entrada; só o fogo sozinho, ao recarregar a página, surge aos poucos)
+        this.alpha = this.scene === 'off' && scene === 'fire' ? 0 : 1;
         this.scene = scene;
         this.sceneAt = performance.now() - skip * 1000;
         this.#size();
@@ -262,6 +282,8 @@ class BattleFX {
         }
         if (final.active) return this.fireOn(ev?.kind === 'final');
         this.off();
+        // leitura revelada: a batalha pode vir a qualquer momento
+        if (pub?.revealed) this.prepare();
     }
 }
 

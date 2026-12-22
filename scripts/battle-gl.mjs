@@ -93,7 +93,7 @@ void main() {
                 float power = min(uHeat, 1.35);
                 // veios escuros entre as línguas
                 f *= 0.55 + 0.75 * smoothstep(0.30, 0.62, lick);
-                c += ramp(clamp(f, 0.0, 1.0), g) * f * 1.3 * power;
+                c += ramp(clamp(f * 0.86, 0.0, 1.0), g) * min(f, 0.82) * 1.3 * power;
                 c += ramp(0.4, g) * exp(-x * 2.6) * 0.30 * power * min(lit, 1.3);
                 // o mapa escurece atrás do fogo: assim ele aparece também em cenas claras
                 shade = max(shade, clamp(smoothstep(0.0, 0.35, f) * 0.85 + exp(-x * 1.9) * 0.5, 0.0, 0.92) * min(lit, 1.0) * min(uHeat, 1.0));
@@ -242,9 +242,13 @@ export class BattleGL {
         if (!gl) throw new Error('sem WebGL');
         this.canvas = canvas;
         this.gl = gl;
-        this.fire = this.#program(QUAD_VS, FIRE_FS);
-        this.stars = this.#program(STAR_VS, STAR_FS);
-        this.embers = this.#program(EMBER_VS, EMBER_FS);
+        // A placa compila os shaders em paralelo; perguntar pelo resultado antes da hora trava a página (até 2 s)
+        this.parallel = gl.getExtension('KHR_parallel_shader_compile');
+        const pending = [this.#compile(QUAD_VS, FIRE_FS), this.#compile(STAR_VS, STAR_FS), this.#compile(EMBER_VS, EMBER_FS)];
+        /** Resolve quando dá para desenhar sem travar. */
+        this.ready = this.#settled(pending).then(() => {
+            [this.fire, this.stars, this.embers] = pending.map(p => this.#link(p));
+        });
         this.quad = this.#buffer([-1, -1, 3, -1, -1, 3]);
         let seed = 77;
         const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -261,17 +265,30 @@ export class BattleGL {
         this.emb = this.#buffer(Array.from({ length: EMBERS * 4 }, rnd));
     }
 
-    #program(vs, fs) {
+    #compile(vs, fs) {
         const gl = this.gl, p = gl.createProgram();
-        for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const shaders = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
             const s = gl.createShader(type);
             gl.shaderSource(s, src);
             gl.compileShader(s);
-            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
             gl.attachShader(p, s);
-        }
+            return s;
+        });
         gl.linkProgram(p);
-        if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+        return { p, shaders };
+    }
+
+    async #settled(list) {
+        if (!this.parallel) return;
+        const done = this.parallel.COMPLETION_STATUS_KHR;
+        const limit = performance.now() + 15000;
+        while (performance.now() < limit && !this.gl.isContextLost() && !list.every(({ p }) => this.gl.getProgramParameter(p, done)))
+            await new Promise(r => setTimeout(r, 40));
+    }
+
+    #link({ p, shaders }) {
+        const gl = this.gl;
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(shaders.map(s => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(p) || 'contexto perdido');
         const u = {};
         for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
             const { name, type } = gl.getActiveUniform(p, i);

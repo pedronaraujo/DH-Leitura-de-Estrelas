@@ -1218,12 +1218,12 @@
 }
 
 /* a interface some durante a abertura e os desfechos, e volta sozinha */
-body:is(.leitura-cinema, .leitura-cinema-end) :is(#interface, .application) {
+body:is(.leitura-cinema, .leitura-cinema-end) > :not(#board, #leitura-battle-fx, #leitura-battle-msg, #dice-box-canvas, dialog) {
     transition: opacity 0.8s ease;
 }
 
-body.leitura-cinema #interface,
-body.leitura-cinema > .application:not(.dialog) {
+/* some tudo que estiver por cima do mapa, até painéis de outros módulos; diálogos ficam */
+body.leitura-cinema > :not(#board, #leitura-battle-fx, #leitura-battle-msg, #dice-box-canvas, dialog, .dialog) {
     opacity: 0 !important;
 }
 
