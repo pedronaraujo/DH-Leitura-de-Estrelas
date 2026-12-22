@@ -67,7 +67,9 @@ export async function setGMData(data, event = null) {
     if (!game.user.isGM) throw new Error('Somente o GM grava a Leitura das Estrelas.');
     const j = (await ensureStorage());
     await j.update({ [`flags.${MODULE_ID}.gm`]: JSON.stringify(data) });
-    await game.settings.set(MODULE_ID, 'public', computePublic(data, event));
+    const pub = computePublic(data, event);
+    // mudanças só do GM (tabela, rascunho) não precisam redesenhar nada para os jogadores
+    if (event || JSON.stringify(pub) !== JSON.stringify(getPublic())) await game.settings.set(MODULE_ID, 'public', pub);
 }
 
 export function getPublic() {

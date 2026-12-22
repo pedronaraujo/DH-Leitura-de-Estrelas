@@ -1,15 +1,17 @@
 <section class="lc-sky {{#if final}}is-final{{/if}}">
-    <div class="lc-bg">{{{bg}}}</div>
-    <div class="lc-nebula"></div>
+    {{{bg}}}
+    <svg class="lc-atlas" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g><circle cx="500" cy="980" r="560"/><circle cx="500" cy="980" r="700"/><circle cx="500" cy="980" r="840"/><circle cx="500" cy="980" r="980"/>
+        <path d="M500 980 60 -120M500 980 280 -120M500 980V-120M500 980 720 -120M500 980 940 -120"/></g>
+        <path class="hills" d="M0 600V552c60-14 96-34 150-30 48 4 70 24 122 20 66-5 92-44 160-42 54 2 74 34 128 38 62 4 104-30 168-28 58 2 88 30 140 26 50-4 84-26 132-22V600Z"/>
+        <path class="hills near" d="M0 600V578c90-10 150 6 240-4 80-9 130-26 220-18 96 8 150 26 250 16 110-11 180-22 290-8V600Z"/>
+    </svg>
     {{#if svg}}
     <div class="lc-figure">{{{svg}}}</div>
     {{else}}
     <div class="lc-empty">
-        <i class="fa-regular fa-star"></i>
         <p>{{emptyText}}</p>
-        {{#if pendingText}}<span class="lc-aligning">{{pendingText}}</span>{{/if}}
+        {{#if pendingText}}<span>{{pendingText}}</span>{{/if}}
     </div>
     {{/if}}
-    <div class="lc-final-title"><span>{{localize "LEITURA.Final.banner"}}</span></div>
-    <div class="lc-flash"></div>
 </section>

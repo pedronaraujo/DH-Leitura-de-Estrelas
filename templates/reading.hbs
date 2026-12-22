@@ -2,67 +2,60 @@
     {{#if empty}}
     <div class="lr-empty">
         <p>{{localize "LEITURA.Reading.none"}}</p>
-        <button type="button" data-action="reroll" class="lt-primary"><i class="fa-solid fa-dice-d6"></i> {{localize "LEITURA.Menu.read"}}</button>
+        <button type="button" data-action="reroll" class="le-main">{{localize "LEITURA.Menu.read"}}</button>
     </div>
     {{else}}
-    <header class="lr-dice">
-        <div class="lr-dice-row">
-            {{#each dice}}
-            <figure class="lr-die">
-                <img src="{{img}}" alt="{{value}}">
-                <figcaption>{{localize "LEITURA.Reading.die"}} {{n}}<br><span>{{rev}}</span></figcaption>
-            </figure>
-            {{/each}}
-        </div>
-        <p class="hint">{{#if revealed}}{{localize "LEITURA.Reading.helpRevealed"}}{{else}}{{localize "LEITURA.Reading.help"}}{{/if}}</p>
-    </header>
-
+    <p class="lr-help">{{#if revealed}}{{localize "LEITURA.Reading.helpRevealed"}}{{else}}{{localize "LEITURA.Reading.help"}}{{/if}}</p>
     <div class="lr-columns">
         {{#each columns}}
-        <section class="lr-col" data-rev="{{key}}">
-            <header>
-                <img class="lr-col-die" src="{{dieImg}}" alt="">
-                <div>
-                    <h3><i class="{{icon}}"></i> {{label}}</h3>
-                    <span class="lr-part">{{part}}{{#if completed}} · <i class="fa-solid fa-star"></i> {{localize "LEITURA.Constellation.complete"}}{{/if}}</span>
-                </div>
-            </header>
-            <label>{{localize "LEITURA.Reading.dieLabel"}}
-                <select data-change="die" data-rev="{{key}}">
-                    {{#each dieOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-                </select>
-            </label>
-            <label>{{localize "LEITURA.Reading.rowLabel"}}
-                <span class="lr-row-pick">
-                    <select data-change="row" data-rev="{{key}}">
-                        {{#each rowOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-                    </select>
-                    <button type="button" class="icon" data-action="reloadRow" data-rev="{{key}}" data-tooltip="{{localize "LEITURA.Reading.reloadRow"}}"><i class="fa-solid fa-rotate-left"></i></button>
-                </span>
-            </label>
-            <label>{{localize "LEITURA.Field.name"}}<input type="text" name="{{key}}.name" value="{{name}}"></label>
-            <label>{{localize "LEITURA.Field.local"}}<input type="text" name="{{key}}.local" value="{{local}}"></label>
-            <label>{{localize "LEITURA.Field.hint"}}<textarea name="{{key}}.hint" rows="3">{{hint}}</textarea></label>
-            <label>{{localize "LEITURA.Field.full"}}<textarea name="{{key}}.full" rows="5">{{full}}</textarea></label>
-            <label class="lr-img">{{localize "LEITURA.Field.img"}}
-                <span class="lt-img-row">
-                    <input type="text" name="{{key}}.img" value="{{img}}">
-                    <button type="button" class="icon" data-action="pickImage" data-tooltip="{{localize "LEITURA.Field.pick"}}"><i class="fa-solid fa-file-image"></i></button>
-                </span>
-            </label>
+        <section class="lr-col {{#if active}}is-active{{/if}}" data-rev="{{key}}">
+            <img class="le-die" src="{{dieImg}}" alt="{{value}}" draggable="true" data-die="{{die}}" data-tooltip="{{localize "LEITURA.Reading.drag"}}">
+            <button type="button" class="lr-pick" data-action="pickCol" data-rev="{{key}}">
+                <span class="lr-label">{{label}}</span>
+                <b>{{#if name}}{{name}}{{else}}{{localize "LEITURA.Reading.noName"}}{{/if}}</b>
+                {{#if place}}<span class="lr-place {{#if repeated}}is-repeated{{/if}}">{{#if repeated}}<i class="fa-solid fa-triangle-exclamation"></i> {{/if}}{{place}}</span>{{/if}}
+            </button>
         </section>
         {{/each}}
     </div>
+    {{#if anyRepeated}}<p class="lr-warn">{{localize "LEITURA.Reading.repeated"}}</p>{{/if}}
 
-    <footer class="lt-footer">
-        <button type="button" data-action="reroll"><i class="fa-solid fa-dice-d6"></i> {{localize "LEITURA.Reading.reroll"}}</button>
-        <button type="button" data-action="resuggest"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "LEITURA.Reading.resuggest"}}</button>
-        <button type="button" data-action="openConstellation"><i class="fa-solid fa-dragon"></i> {{localize "LEITURA.Menu.constellation"}}</button>
-        {{#if revealed}}
-        <button type="submit" class="lt-primary"><i class="fa-solid fa-floppy-disk"></i> {{localize "LEITURA.Reading.save"}}</button>
-        {{else}}
-        <button type="button" data-action="reveal" class="lt-primary lt-reveal"><i class="fa-solid fa-star"></i> {{localize "LEITURA.Reading.reveal"}}</button>
-        {{/if}}
+    <div class="lr-editor">
+        <div class="lr-form">
+            <div class="lr-choose">
+                <div class="lr-dice"><span>{{localize "LEITURA.Reading.dieLabel"}}</span>
+                    <div>{{#each sel.dice}}<button type="button" class="{{#if on}}is-on{{/if}}" data-action="setDie" data-die="{{i}}" data-tooltip="{{tip}}"><img src="{{img}}" alt="{{v}}"></button>{{/each}}</div>
+                </div>
+                <label>{{localize "LEITURA.Reading.rowLabel"}}
+                    <span class="le-file"><select name="row">{{#each sel.rows}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+                    <button type="button" class="le-icon" data-action="reloadRow" data-tooltip="{{localize "LEITURA.Reading.reloadRow"}}"><i class="fa-solid fa-rotate-left"></i></button></span>
+                </label>
+            </div>
+            <div class="lr-two">
+                <label>{{localize "LEITURA.Field.name"}}<input type="text" name="name" value="{{sel.name}}"></label>
+                <label>{{localize "LEITURA.Field.local"}}<input type="text" name="local" value="{{sel.local}}"></label>
+            </div>
+            <label>{{localize "LEITURA.Field.hint"}}<textarea name="hint" rows="3">{{sel.hint}}</textarea></label>
+            <label>{{localize "LEITURA.Field.full"}}<textarea name="full" rows="5">{{sel.full}}</textarea></label>
+            <label>{{localize "LEITURA.Field.img"}}<span class="le-file"><input type="text" name="img" value="{{sel.img}}"><button type="button" class="le-icon" data-action="pickImage" aria-label="{{localize "LEITURA.Field.pick"}}"><i class="fa-solid fa-image"></i></button></span></label>
+        </div>
+        <aside class="lr-preview">
+            <h3>{{localize "LEITURA.Reading.preview"}}</h3>
+            <p class="lc-kind">{{sel.label}}</p>
+            <h2 data-out="name">{{sel.name}}</h2>
+            <p class="lc-hint" data-out="hint">{{sel.hint}}</p>
+            <h3>{{localize "LEITURA.Reading.previewLit"}}</h3>
+            <img data-out="img" src="{{sel.img}}" alt="" {{#unless sel.img}}hidden{{/unless}}>
+            <p class="lr-full" data-out="full">{{sel.full}}</p>
+        </aside>
+    </div>
+
+    <footer class="le-foot">
+        <button type="button" data-action="reroll">{{localize "LEITURA.Reading.reroll"}}</button>
+        {{#unless revealed}}<button type="button" data-action="resuggest">{{localize "LEITURA.Reading.resuggest"}}</button>{{/unless}}
+        <span class="le-gap"></span>
+        {{#if revealed}}<button type="button" class="le-main" data-action="save">{{localize "LEITURA.Reading.save"}}</button>
+        {{else}}<button type="button" class="le-main" data-action="reveal"><i class="fa-solid fa-star"></i> {{localize "LEITURA.Reading.reveal"}}</button>{{/if}}
     </footer>
     {{/if}}
 </div>

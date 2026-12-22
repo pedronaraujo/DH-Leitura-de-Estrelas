@@ -4,27 +4,29 @@ import { suggestAssignment } from '../dice.mjs';
 import { buildSlots, slotFromTable, revealReading, saveSlots, startReading } from '../controller.mjs';
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
+const FIELDS = ['name', 'local', 'hint', 'full', 'img'];
+const face = v => `${PATH}/assets/dice/face-${v}.png`;
 
-/** Janela do GM com o resultado dos 5d6: atribui dados às revelações e edita os textos antes de revelar. */
+/** Janela do GM com o resultado dos 5d6: distribui os dados e ajusta os textos antes de revelar. */
 export default class ReadingApp extends HandlebarsApplicationMixin(ApplicationV2) {
     static DEFAULT_OPTIONS = {
         id: `${MODULE_ID}-reading`,
-        tag: 'form',
         classes: ['leitura-estrelas', 'leitura-reading'],
         window: { title: 'LEITURA.Reading.title', icon: 'fa-solid fa-moon', resizable: true },
-        position: { width: 1240, height: 760 },
-        form: { handler: ReadingApp.#onSubmit, submitOnChange: false, closeOnSubmit: false },
+        position: { width: 1080, height: 740 },
         actions: {
+            pickCol: ReadingApp.#onPickCol,
+            setDie: ReadingApp.#onSetDie,
             resuggest: ReadingApp.#onResuggest,
             reroll: ReadingApp.#onReroll,
             reveal: ReadingApp.#onReveal,
+            save: ReadingApp.#onSave,
             reloadRow: ReadingApp.#onReloadRow,
-            pickImage: ReadingApp.#onPickImage,
-            openConstellation: ReadingApp.#onOpenConstellation
+            pickImage: ReadingApp.#onPickImage
         }
     };
 
-    static PARTS = { main: { template: `${PATH}/templates/reading.hbs`, scrollable: ['.lr-columns'] } };
+    static PARTS = { main: { template: `${PATH}/templates/reading.hbs`, scrollable: ['.lr-editor'] } };
 
     static open() {
         const app = foundry.applications.instances.get(`${MODULE_ID}-reading`) ?? new ReadingApp();
@@ -33,128 +35,134 @@ export default class ReadingApp extends HandlebarsApplicationMixin(ApplicationV2
         return app;
     }
 
-    /** Rascunho dos espaços (o que está na tela). */
+    /** Rascunho das revelações (o que está na tela). */
     slots = null;
+    active = REV_KEYS[0];
 
     async _prepareContext() {
-        const data = getGMData();
-        const r = data.reading;
+        const { reading: r, table } = getGMData();
         if (!r) return { empty: true };
         this.slots ??= foundry.utils.deepClone(r.slots);
-        const table = data.table;
-        const usedBy = {};
-        for (const k of REV_KEYS) usedBy[this.slots[k].die] = k;
+        const place = k => this.slots[k].local || (['secret', 'showdown'].includes(k) ? this.slots[k].name : '');
+        const count = {};
+        for (const k of REV_KEYS) { const p = place(k).trim().toLowerCase(); if (p) count[p] = (count[p] ?? 0) + 1; }
+        const columns = REVELATIONS.map(rev => {
+            const s = this.slots[rev.key], p = place(rev.key);
+            return { key: rev.key, label: t(`Rev.${rev.key}.label`), name: s.name, die: s.die, value: r.dice[s.die], dieImg: face(r.dice[s.die]), place: p, repeated: count[p.trim().toLowerCase()] > 1, active: rev.key === this.active };
+        });
+        const s = this.slots[this.active];
         return {
-            empty: false,
-            revealed: r.revealed,
-            dice: r.dice.map((v, i) => ({
-                index: i, n: i + 1, value: v, img: `${PATH}/assets/dice/face-${v}.png`,
-                rev: usedBy[i] ? t(`Rev.${usedBy[i]}.short`) : ''
-            })),
-            columns: REVELATIONS.map(rev => {
-                const s = this.slots[rev.key];
-                return {
-                    key: rev.key, icon: rev.icon,
-                    label: t(`Rev.${rev.key}.label`), part: t(`Part.${rev.part}`),
-                    dieImg: `${PATH}/assets/dice/face-${r.dice[s.die]}.png`,
-                    dieOptions: r.dice.map((v, i) => ({ value: i, label: t('Reading.dieOption', { n: i + 1, v }), selected: i === s.die })),
-                    rowOptions: table[rev.key].map((e, i) => ({
-                        value: i + 1,
-                        label: `${i + 1} · ${e.name || t('Reading.emptyRow')}`,
-                        selected: i + 1 === s.row
-                    })).concat([{ value: 0, label: t('Reading.customRow'), selected: !s.row }]),
-                    ...s
-                };
-            })
+            revealed: r.revealed, columns, anyRepeated: columns.some(c => c.repeated),
+            sel: {
+                ...s, label: t(`Rev.${this.active}.label`),
+                dice: r.dice.map((v, i) => { const own = REV_KEYS.find(k => this.slots[k].die === i); return { i, v, img: face(v), on: i === s.die, tip: i === s.die ? '' : t('Reading.swapWith', { rev: t(`Rev.${own}.label`) }) }; }),
+                rows: table[this.active].map((e, i) => ({ value: i + 1, label: `${i + 1}. ${e.name || t('Table.blank')}`, selected: i + 1 === s.row })).concat([{ value: 0, label: t('Reading.customRow'), selected: !s.row }])
+            }
         };
     }
 
     _onRender(context, options) {
         super._onRender?.(context, options);
-        this.element.querySelectorAll('select[data-change]').forEach(sel => {
-            sel.addEventListener('change', ev => this.#onSelect(ev));
+        if (context.empty) return;
+        const ed = this.element.querySelector('.lr-editor');
+        ed.addEventListener('input', ev => {
+            const f = ev.target.name;
+            if (!FIELDS.includes(f)) return;
+            this.slots[this.active][f] = ev.target.value;
+            const out = ed.querySelector(`[data-out=${f}]`);
+            if (out && f === 'img') { out.src = ev.target.value; out.hidden = !ev.target.value; } else if (out) out.textContent = ev.target.value;
+            if (f === 'name') this.element.querySelector('.lr-col.is-active b').textContent = ev.target.value || t('Reading.noName');
+            this.#keepDraft();
         });
-    }
-
-    /** Lê os campos da tela para o rascunho. */
-    #collect() {
-        if (!this.slots) return;
-        const fd = new foundry.applications.ux.FormDataExtended(this.element).object;
-        for (const k of REV_KEYS) {
-            for (const f of ['name', 'local', 'hint', 'full', 'img']) {
-                const v = fd[`${k}.${f}`];
-                if (v !== undefined) this.slots[k][f] = v;
-            }
+        ed.querySelector('[name=local]').addEventListener('change', () => this.render());
+        ed.querySelector('[name=row]').addEventListener('change', ev => {
+            const v = Number(ev.target.value);
+            if (v) this.#load(this.active, this.slots[this.active].die, v); else this.slots[this.active].row = 0;
+            this.#changed();
+        });
+        // arrastar um dado para outra coluna troca os dois de lugar
+        for (const col of this.element.querySelectorAll('.lr-col')) {
+            col.querySelector('.le-die').addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/plain', `leitura:${col.dataset.rev}`); this.dragging = col.dataset.rev; });
+            col.addEventListener('dragover', ev => { if (this.dragging && this.dragging !== col.dataset.rev) { ev.preventDefault(); col.classList.add('is-over'); } });
+            col.addEventListener('dragleave', () => col.classList.remove('is-over'));
+            col.addEventListener('drop', ev => { ev.preventDefault(); const from = this.dragging; this.dragging = null; if (from && from !== col.dataset.rev) this.#swap(col.dataset.rev, this.slots[from].die); });
         }
     }
 
-    #onSelect(ev) {
-        this.#collect();
-        const sel = ev.currentTarget;
-        const key = sel.dataset.rev;
-        const data = getGMData();
-        const dice = data.reading.dice;
-        const value = Number(sel.value);
-        if (sel.dataset.change === 'die') {
-            // um dado por coluna: se outro espaço usava esse dado, os dois trocam
-            const other = REV_KEYS.find(k => k !== key && this.slots[k].die === value);
-            const prev = this.slots[key].die;
-            this.slots[key] = { ...slotFromTable(data.table, key, value, dice[value]), completed: this.slots[key].completed };
-            if (other) this.slots[other] = { ...slotFromTable(data.table, other, prev, dice[prev]), completed: this.slots[other].completed };
-        } else if (sel.dataset.change === 'row') {
-            if (value === 0) this.slots[key].row = 0;
-            else this.slots[key] = { ...slotFromTable(data.table, key, this.slots[key].die, value), completed: this.slots[key].completed };
-        }
-        this.render();
+    /** Antes de revelar, o rascunho é guardado sozinho: fechar a janela não perde nada. */
+    #keepDraft() {
+        if (getGMData().reading?.revealed) return;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.#flush(), 700);
     }
 
-    static async #onReloadRow(_e, btn) {
-        this.#collect();
-        const key = btn.dataset.rev;
-        const data = getGMData();
-        const s = this.slots[key];
-        const row = s.row || data.reading.dice[s.die];
-        this.slots[key] = { ...slotFromTable(data.table, key, s.die, row), completed: s.completed };
-        this.render();
+    async #flush() {
+        clearTimeout(this.timer);
+        this.timer = null;
+        const r = getGMData().reading;
+        if (this.slots && r && !r.revealed) await saveSlots(foundry.utils.deepClone(this.slots));
     }
 
-    static async #onResuggest() {
-        const data = getGMData();
-        const perm = suggestAssignment(data.reading.dice, data.table);
-        this.slots = buildSlots(data.table, data.reading.dice, perm);
-        this.render();
+    async _preClose(options) {
+        await super._preClose?.(options);
+        if (this.timer) await this.#flush();
+    }
+
+    #changed() { this.#keepDraft(); return this.render(); }
+
+    #load(key, die, row) {
+        this.slots[key] = { ...slotFromTable(getGMData().table, key, die, row), completed: this.slots[key].completed };
+    }
+
+    /** Um dado por revelação: quem estava com esse dado fica com o antigo. */
+    #swap(key, die) {
+        const { dice } = getGMData().reading, prev = this.slots[key].die;
+        if (die === prev) return;
+        const other = REV_KEYS.find(k => this.slots[k].die === die);
+        this.#load(key, die, dice[die]);
+        if (other) this.#load(other, prev, dice[prev]);
+        this.active = key;
+        this.#changed();
+    }
+
+    static #onPickCol(_e, el) { this.active = el.dataset.rev; this.render(); }
+    static #onSetDie(_e, el) { this.#swap(this.active, Number(el.dataset.die)); }
+
+    static #onReloadRow() {
+        const s = this.slots[this.active];
+        this.#load(this.active, s.die, s.row || getGMData().reading.dice[s.die]);
+        this.#changed();
+    }
+
+    static #onResuggest() {
+        const { table, reading } = getGMData();
+        this.slots = buildSlots(table, reading.dice, suggestAssignment(reading.dice, table));
+        this.#changed();
     }
 
     static async #onReroll() {
-        this.slots = null;
+        clearTimeout(this.timer);
+        this.timer = null;
         await startReading();
-        this.render();
     }
 
-    static async #onPickImage(_e, btn) {
-        const input = btn.closest('.lr-img').querySelector('input');
+    static #onPickImage() {
+        const input = this.element.querySelector('.lr-editor [name=img]');
         new foundry.applications.apps.FilePicker.implementation({
             type: 'image', current: input.value,
-            callback: path => { input.value = path; }
+            callback: path => { this.slots[this.active].img = path; this.#changed(); }
         }).render(true);
     }
 
-    static async #onOpenConstellation() {
-        const { default: ConstellationApp } = await import('./constellation.mjs');
-        ConstellationApp.open();
-    }
-
     static async #onReveal() {
-        this.#collect();
-        const { default: ConstellationApp } = await import('./constellation.mjs');
-        ConstellationApp.open();
+        clearTimeout(this.timer);
+        this.timer = null;
         await revealReading(foundry.utils.deepClone(this.slots));
-        ui.notifications.info(t('Reading.revealed'));
-        this.render();
+        // sai da frente para o GM ver a constelação surgir junto com a mesa
+        this.close();
     }
 
-    static async #onSubmit() {
-        this.#collect();
+    static async #onSave() {
         await saveSlots(foundry.utils.deepClone(this.slots));
         ui.notifications.info(t('Reading.saved'));
     }

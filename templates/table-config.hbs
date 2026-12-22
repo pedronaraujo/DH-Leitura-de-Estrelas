@@ -1,52 +1,37 @@
 <div class="lt-root">
-<div class="lt-table-wrap">
-    <nav class="lt-tabs">
-        {{#each tabs}}
-        <button type="button" class="lt-tab {{#if active}}active{{/if}}" data-action="revTab" data-rev="{{key}}">
-            <i class="{{icon}}"></i>
-            <span class="lt-tab-label">{{label}}</span>
-            <span class="lt-tab-part">{{part}} · {{filled}}/6</span>
+    <div class="lt-matrix" role="grid">
+        <div class="lt-corner"></div>
+        {{#each cols}}<div class="lt-colhead"><b>{{label}}</b><span>{{part}}</span></div>{{/each}}
+        {{#each rows}}
+        <img class="le-die" src="{{img}}" alt="{{n}}">
+        {{#each cells}}
+        <button type="button" class="lt-cell {{#if active}}is-active{{/if}} {{#unless name}}is-blank{{/unless}}" data-action="pick" data-rev="{{rev}}" data-row="{{row}}">
+            <span class="lt-cell-name">{{#if name}}{{name}}{{else}}{{localize "LEITURA.Table.blank"}}{{/if}}</span>
+            <span class="lt-cell-foot"><span class="lt-cell-place">{{local}}</span>
+            <span class="lt-marks">{{#each marks}}<i class="{{icon}} {{#if on}}is-on{{/if}}" data-tooltip="{{label}}"></i>{{/each}}</span></span>
         </button>
         {{/each}}
-    </nav>
-    <section class="lt-col">
-        <header class="lt-col-head">
-            <h2>{{rev.label}}</h2>
-            <p class="hint">{{rev.help}}</p>
+        {{/each}}
+    </div>
+    <section class="lt-editor">
+        <header>
+            <img class="le-die" src="{{sel.dieImg}}" alt="{{sel.n}}">
+            <div><h2>{{sel.label}}</h2><p class="le-note">{{sel.help}}</p></div>
         </header>
-        <div class="lt-rows">
-            {{#each rev.rows}}
-            <fieldset class="lt-row">
-                <legend><img class="lt-die" src="{{../path}}/assets/dice/face-{{roll}}.png" alt="{{roll}}"></legend>
-                <div class="lt-grid">
-                    <label>{{localize "LEITURA.Field.name"}}
-                        <input type="text" name="rows.{{index}}.name" value="{{name}}">
-                    </label>
-                    <label>{{localize "LEITURA.Field.local"}}
-                        <input type="text" name="rows.{{index}}.local" value="{{local}}" placeholder="{{localize "LEITURA.Field.localPlaceholder"}}">
-                    </label>
-                    <label class="wide">{{localize "LEITURA.Field.hint"}}
-                        <textarea name="rows.{{index}}.hint" rows="2">{{hint}}</textarea>
-                    </label>
-                    <label class="wide">{{localize "LEITURA.Field.full"}}
-                        <textarea name="rows.{{index}}.full" rows="3">{{full}}</textarea>
-                    </label>
-                    <label class="wide lt-img">{{localize "LEITURA.Field.img"}}
-                        <span class="lt-img-row">
-                            <input type="text" name="rows.{{index}}.img" value="{{img}}">
-                            <button type="button" class="icon" data-action="pickImage" data-tooltip="{{localize "LEITURA.Field.pick"}}"><i class="fa-solid fa-file-image"></i></button>
-                        </span>
-                    </label>
-                </div>
-            </fieldset>
-            {{/each}}
-        </div>
+        <label>{{localize "LEITURA.Field.name"}}<input type="text" name="name" value="{{sel.name}}"></label>
+        <label>{{localize "LEITURA.Field.local"}}<input type="text" name="local" value="{{sel.local}}" list="lt-places"><small>{{localize "LEITURA.Field.localHint"}}</small></label>
+        <datalist id="lt-places">{{#each places}}<option value="{{this}}"></option>{{/each}}</datalist>
+        <label>{{localize "LEITURA.Field.hint"}}<textarea name="hint" rows="3">{{sel.hint}}</textarea><small>{{localize "LEITURA.Field.hintHint"}}</small></label>
+        <label>{{localize "LEITURA.Field.full"}}<textarea name="full" rows="6">{{sel.full}}</textarea><small>{{localize "LEITURA.Field.fullHint"}}</small></label>
+        <label>{{localize "LEITURA.Field.img"}}
+            <span class="le-file"><input type="text" name="img" value="{{sel.img}}"><button type="button" class="le-icon" data-action="pickImage" aria-label="{{localize "LEITURA.Field.pick"}}"><i class="fa-solid fa-image"></i></button></span>
+        </label>
+        {{#if sel.img}}<img class="lt-thumb" src="{{sel.img}}" alt="">{{/if}}
     </section>
-</div>
-<footer class="lt-footer">
-    <button type="button" data-action="importTable"><i class="fa-solid fa-file-import"></i> {{localize "LEITURA.Table.import"}}</button>
-    <button type="button" data-action="exportTable"><i class="fa-solid fa-file-export"></i> {{localize "LEITURA.Table.export"}}</button>
-    <button type="button" data-action="clearColumn"><i class="fa-solid fa-eraser"></i> {{localize "LEITURA.Table.clear"}}</button>
-    <button type="submit" class="lt-primary"><i class="fa-solid fa-floppy-disk"></i> {{localize "LEITURA.Table.save"}}</button>
-</footer>
+    <footer class="le-foot">
+        <span class="lt-status" aria-live="polite">{{status}}</span>
+        <button type="button" data-action="clearCell">{{localize "LEITURA.Table.clear"}}</button>
+        <button type="button" data-action="importTable">{{localize "LEITURA.Table.import"}}</button>
+        <button type="button" data-action="exportTable">{{localize "LEITURA.Table.export"}}</button>
+    </footer>
 </div>

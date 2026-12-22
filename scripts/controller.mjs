@@ -20,6 +20,17 @@ export function buildSlots(table, dice, perm) {
 export async function startReading() {
     if (!game.user.isGM) return;
     const data = getGMData();
+    const D2 = foundry.applications.api.DialogV2;
+    if (!Object.values(data.table).flat().some(e => e.name)) {
+        // tabela vazia: a leitura sairia sem texto nenhum
+        const go = await D2.confirm({
+            classes: ['leitura-dialog'],
+            window: { title: t('Reading.emptyTableTitle') }, content: `<p>${t('Reading.emptyTableText')}</p>`,
+            yes: { label: t('Reading.emptyTableFill') }, no: { label: t('Reading.emptyTableRoll') }, rejectClose: false
+        });
+        if (go === null) return;
+        if (go) return void (await import('./apps/table-config.mjs')).default.open();
+    }
     if (data.reading?.revealed) {
         const ok = await foundry.applications.api.DialogV2.confirm({
             window: { title: t('Reading.rerollTitle') },
@@ -79,6 +90,32 @@ export async function clearReading() {
     await setGMData(data, { kind: 'clear' });
 }
 
+/** Abre a constelação para todos, na visão geral ou numa parte. */
+export async function showToAll(part = null) {
+    await setGMData(getGMData(), { kind: 'show', part });
+}
+
+/** Personagens da mesa (os que têm jogador), mais os que já estavam marcados. */
+export function partyCharacters(ids = []) {
+    const all = game.actors.filter(a => a.type === 'character');
+    const party = all.filter(a => ids.includes(a.id) || game.users.some(u => !u.isGM && (u.character?.id === a.id || a.testUserPermission(u, 'OWNER'))));
+    return party.length ? party : all;
+}
+
+/** O que vai valer na batalha final, para o GM conferir antes de começar. */
+export function battleChecklist() {
+    const { reading, final } = getGMData();
+    const s = reading.slots;
+    return REV_KEYS.map(key => {
+        const names = (final.holders[key] ?? []).map(id => game.actors.get(id)?.name).filter(Boolean).join(', ');
+        const ok = !!s[key].completed;
+        const holder = key === 'key1' || key === 'key2';
+        const warn = ok && ((holder && !names) || (key === 'ally' && final.allyDown));
+        const text = !ok ? t('Final.checkMissing') : warn ? t(holder ? 'Final.checkNobody' : 'Final.checkAllyDown') : holder ? t(`Final.check_${key}`, { names }) : t(`Final.check_${key}`);
+        return { label: s[key].name || t(`Rev.${key}.label`), ok, warn, text };
+    });
+}
+
 export async function setHolders(key, ids) {
     const data = getGMData();
     data.final.holders[key] = ids;
@@ -135,7 +172,7 @@ async function removeFinalEffects() {
 }
 
 export async function startFinalBattle() {
-    const data = getGMData();
+    let data = getGMData();
     if (!data.reading?.revealed) return;
     data.final.active = true;
     data.final.allyHope = ALLY_HOPE_MAX;
@@ -143,8 +180,10 @@ export async function startFinalBattle() {
     data.final.outcomeOpen = false;
     await setGMData(data, { kind: 'final' });
 
-    // espera a animação começar antes de aplicar os efeitos (o fogo verde é a "largada")
-    await new Promise(r => setTimeout(r, 3800));
+    // os efeitos e a mensagem no chat entram quando a animação de abertura termina
+    await new Promise(r => setTimeout(r, 8200));
+    data = getGMData();
+    if (!data.final.active || !data.reading) return;
     const s = data.reading.slots;
     const lines = [];
 
@@ -196,7 +235,7 @@ export async function declareOutcome(outcome) {
     const sub = t(outcome === 'victory' ? 'Final.victorySub' : 'Final.defeatSub');
     await ChatMessage.create({
         speaker: { alias: t('Chat.speaker') },
-        content: `<div class="leitura-chat leitura-chat-outcome is-${outcome}"><h3><i class="fa-solid fa-${outcome === 'victory' ? 'sun' : 'dragon'}"></i> ${title}</h3><p>${sub}</p></div>`,
+        content: `<div class="leitura-chat leitura-chat-outcome is-${outcome}"><h3>${title}</h3><p>${sub}</p></div>`,
         flags: { [MODULE_ID]: { outcome } }
     });
 }
