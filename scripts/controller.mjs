@@ -1,6 +1,7 @@
 import { MODULE_ID, PATH, REV_KEYS, ALLY_HOPE_MAX, t } from './constants.mjs';
 import { getGMData, setGMData, defaultGMData } from './state.mjs';
 import { rollStars, suggestAssignment } from './dice.mjs';
+import { INTRO_MS } from './battle-fx.mjs';
 
 /** Monta um espaço de revelação a partir de uma linha da tabela. */
 export function slotFromTable(table, key, die, value) {
@@ -143,8 +144,8 @@ export async function startFinalBattle() {
     data.final.outcomeOpen = false;
     await setGMData(data, { kind: 'final' });
 
-    // espera a animação começar antes de aplicar os efeitos (o fogo verde é a "largada")
-    await new Promise(r => setTimeout(r, 3800));
+    // espera a abertura terminar antes de aplicar os efeitos: os dados das Chaves não rolam por trás da cena
+    await new Promise(r => setTimeout(r, INTRO_MS));
     const s = data.reading.slots;
     const lines = [];
 

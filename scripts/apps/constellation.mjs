@@ -325,7 +325,8 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
             }
             case 'final': {
                 const a = this.instance ?? new ConstellationApp();
-                a.pendingAnim = { kind: 'final' };
+                // com a abertura em tela cheia, a janela já volta acesa; sem ela, fica a animação da própria janela
+                if (!battleFX.cinema) a.pendingAnim = { kind: 'final' };
                 await a.render({ force: true });
                 break;
             }

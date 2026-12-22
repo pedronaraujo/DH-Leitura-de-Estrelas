@@ -1,31 +1,39 @@
-import { MODULE_ID, t } from './constants.mjs';
+import { MODULE_ID, PATH, t } from './constants.mjs';
+import { BattleGL, INTRO, sceneIntro, sceneFire, sceneVictory, sceneDefeat } from './battle-gl.mjs';
 
 /*
  * Efeitos de tela da batalha final, por cima da cena e sem bloquear cliques:
- *  - fogo roxo e verde nas bordas enquanto a batalha dura;
- *  - vitória: o fogo vira brasa dourada e se apaga, clarão e estrelas, mensagem dourada;
- *  - derrota: o fogo avança, a cena escurece, mensagem sombria.
- * A mensagem fica até o GM fechar para todos.
+ *  - abertura: a noite cai, as estrelas montam a Draconisa, ela sopra e o fogo corre pelas bordas;
+ *  - luta: fogo roxo e verde nas bordas enquanto a batalha dura;
+ *  - vitória: a Draconisa se desfaz em estrelas, o fogo vira ouro e se apaga, mensagem dourada;
+ *  - derrota: o fogo fecha em volta, a Draconisa segue no céu, mensagem sombria.
+ * A mensagem fica até o GM fechar para todos. O desenho fica em battle-gl.mjs.
  */
 
-const PURPLE = [168, 85, 247], GREEN = [74, 222, 128], GOLD = [255, 231, 163], WHITE = [255, 250, 235];
-const S = 0.5; // canvas em meia resolução
-const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-const edgeColor = (p, time) => { const k = (Math.sin(p * Math.PI * 6 + time * 0.0006) + 1) / 2; return mix(PURPLE, GREEN, k * k); };
+export const INTRO_MS = INTRO * 1000;
+/** Quanto tempo a interface some para a cena de vitória ou de derrota. */
+const OUTCOME_MS = 6500;
+const FADE_MS = 1400;
+const reduced = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    try { return !!game.settings.get('core', 'photosensitiveMode'); } catch { return false; }
+};
+
+let dragonData = null;
+const loadDragon = () => (dragonData ??= fetch(`${PATH}/assets/battle/dragon.json`).then(r => r.json()));
 
 class BattleFX {
     root = null;
-    cv = null;
-    ctx = null;
-    W = 0; H = 0; U = 1; P = 1;
-    mode = 'off';
-    heat = 0;
-    target = 0;
-    parts = [];
-    sparks = [];
+    msgRoot = null;
+    gl = null;
+    /** cena em andamento: 'off' | 'intro' | 'fire' | 'victory' | 'defeat' */
+    scene = 'off';
+    sceneAt = 0;
+    /** 1 = visível; cai a 0 quando tudo some */
+    alpha = 0;
     running = false;
     last = 0;
-    spawnAcc = 0;
+    clock = 0;
     /** desfecho mostrado agora: 'victory' | 'defeat' | null */
     shown = null;
 
@@ -34,32 +42,29 @@ class BattleFX {
         // camada do fogo: logo acima do mapa, abaixo da interface
         const root = document.createElement('div');
         root.id = 'leitura-battle-fx';
-        root.innerHTML = `
-            <div class="lbf-dark"></div>
-            <div class="lbf-vignette"></div>
-            <canvas class="lbf-canvas"></canvas>
-            <div class="lbf-flash"></div>`;
+        root.innerHTML = '<div class="lbf-vignette"></div><canvas class="lbf-canvas"></canvas>';
         const board = document.getElementById('board');
         if (board) board.after(root); else document.body.append(root);
         // camada das mensagens: acima de tudo
+        const esc = s => foundry.utils.escapeHTML(s);
         const msg = document.createElement('div');
         msg.id = 'leitura-battle-msg';
         msg.innerHTML = `
-            <div class="lbf-msg lbf-win" hidden><div><h1>${this.#letters(t('Final.victoryTitle'))}</h1><div class="lbf-rule"></div><p>${foundry.utils.escapeHTML(t('Final.victorySub'))}</p></div></div>
-            <div class="lbf-msg lbf-lose" hidden><div><h1>${this.#letters(t('Final.defeatTitle'))}</h1><div class="lbf-rule"></div><p>${foundry.utils.escapeHTML(t('Final.defeatSub'))}</p></div></div>
-            <button type="button" class="lbf-close" hidden><i class="fa-solid fa-xmark"></i> ${foundry.utils.escapeHTML(t('Final.closeForAll'))}</button>`;
+            <div class="lbf-banner" hidden><span>${esc(t('Final.banner'))}</span></div>
+            <div class="lbf-msg lbf-win" hidden><div><h1>${this.#letters(t('Final.victoryTitle'))}</h1><div class="lbf-rule"></div><p>${esc(t('Final.victorySub'))}</p></div></div>
+            <div class="lbf-msg lbf-lose" hidden><div><h1>${this.#letters(t('Final.defeatTitle'))}</h1><div class="lbf-rule"></div><p>${esc(t('Final.defeatSub'))}</p></div></div>
+            <button type="button" class="lbf-close" hidden><i class="fa-solid fa-xmark"></i> ${esc(t('Final.closeForAll'))}</button>`;
         document.body.append(msg);
         this.root = root;
         this.msgRoot = msg;
-        this.cv = root.querySelector('canvas');
-        this.ctx = this.cv.getContext('2d');
+        this.gl = null;
         msg.querySelector('.lbf-close').addEventListener('click', async () => {
             const ctl = await import('./controller.mjs');
             ctl.closeOutcome();
         });
+        this.ro?.disconnect();
         this.ro = new ResizeObserver(() => this.#size());
         this.ro.observe(root);
-        this.#size();
     }
 
     #letters(text) {
@@ -67,168 +72,180 @@ class BattleFX {
         return text.split(' ').map(w => `<b class="lbf-w">${[...w].map(c => `<span style="--i:${i++}">${foundry.utils.escapeHTML(c)}</span>`).join('')}</b>`).join(' ');
     }
 
+    /** Prepara o WebGL. Sem ele (ou com movimento reduzido) sobra o brilho simples das bordas. */
+    async #engine() {
+        if (reduced()) return null;
+        if (this.gl) return this.gl;
+        try {
+            const data = await loadDragon();
+            const cv = this.root.querySelector('canvas');
+            if (this.gl) return this.gl;
+            this.gl = new BattleGL(cv, data);
+            cv.addEventListener('webglcontextlost', ev => {
+                ev.preventDefault();
+                this.gl = null;
+                this.#simple(true);
+                // o contexto perdido não volta neste canvas: troca por um novo na próxima cena
+                cv.replaceWith(Object.assign(document.createElement('canvas'), { className: 'lbf-canvas' }));
+            }, { once: true });
+            this.#size();
+        } catch (err) {
+            console.warn(`${MODULE_ID} | sem WebGL para a Batalha Final:`, err);
+            this.gl = null;
+        }
+        return this.gl;
+    }
+
+    #simple(on) {
+        this.root?.classList.toggle('is-simple', on);
+    }
+
+    /** Nitidez cheia nas cenas com a Draconisa; metade durante a luta, quando só há fogo. */
     #size() {
-        this.W = Math.max(1, Math.round(this.root.clientWidth * S));
-        this.H = Math.max(1, Math.round(this.root.clientHeight * S));
-        this.cv.width = this.W;
-        this.cv.height = this.H;
-        // tamanho das chamas pelo lado menor da tela; quantidade pelo perímetro
-        this.U = Math.max(0.3, Math.min(1.2, Math.min(this.W, this.H) / 330));
-        this.P = Math.max(0.35, (this.W + this.H) / 1000);
+        const cv = this.gl?.canvas;
+        if (!cv) return;
+        const w = this.root.clientWidth, h = this.root.clientHeight;
+        const k = this.scene === 'fire' || this.scene === 'off' ? 0.55 : Math.min(1, 1600 / Math.max(w, h));
+        const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+        if (cv.width !== W) cv.width = W;
+        if (cv.height !== H) cv.height = H;
     }
 
-    #spawn(time) {
-        const { W, H } = this;
-        const per = 2 * (W + H), p = Math.random(), d = p * per;
-        let x, y, nx, ny;
-        if (d < W) { x = d; y = H; nx = 0; ny = -1; }
-        else if (d < W + H) { x = W; y = H - (d - W); nx = -1; ny = 0; }
-        else if (d < 2 * W + H) { x = W - (d - W - H); y = 0; nx = 0; ny = 1; }
-        else { x = 0; y = d - 2 * W - H; nx = 1; ny = 0; }
-        const sp = (0.35 + Math.random() * 0.9) * (0.7 + this.heat * 0.5) * this.U;
-        this.parts.push({
-            x0: x, y0: y, x, y, nx, ny,
-            vx: nx * sp + (Math.random() - 0.5) * 0.4, vy: ny * sp + (Math.random() - 0.5) * 0.4,
-            life: 0, max: 28 + Math.random() * 40 * (0.8 + this.heat * 0.5),
-            r: (8 + Math.random() * 18) * (0.7 + this.heat * 0.5) * this.U,
-            c: this.mode === 'win' ? mix(GOLD, WHITE, Math.random()) : edgeColor(p, time),
-            ph: Math.random() * 6.28
-        });
-    }
-
-    #star() {
-        const a = Math.random() * 6.28, s = (1 + Math.random() * 4) * this.U;
-        this.sparks.push({ x: this.W / 2, y: this.H / 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: 70 + Math.random() * 80, r: 1 + Math.random() * 2.2 });
-    }
-
-    #frame = time => {
-        const { ctx, W, H } = this;
-        const dt = Math.min(64, this.last ? time - this.last : 16);
-        this.last = time;
-        const f = dt / 16.7;
-        this.heat += (this.target - this.heat) * Math.min(1, dt / 550);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.clearRect(0, 0, W, H);
-        ctx.globalCompositeOperation = 'lighter';
-
-        // chamas por segundo, não por quadro: mesma densidade em qualquer aparelho
-        const rate = this.mode === 'off' ? 0 : this.mode === 'lose' ? 11 : this.mode === 'win' ? 1.5 : 7;
-        this.spawnAcc += rate * Math.max(this.heat, 0.15) * this.P * f;
-        const n = Math.floor(this.spawnAcc);
-        this.spawnAcc -= n;
-        if (this.heat > 0.05) for (let i = 0; i < n; i++) this.#spawn(time);
-
-        const band = Math.min(W, H) * (this.mode === 'lose' ? 0.16 : 0.1);
-        for (let i = this.parts.length - 1; i >= 0; i--) {
-            const q = this.parts[i];
-            q.life += f;
-            const sway = Math.sin(q.ph + q.life * 0.12) * 0.6;
-            q.x += (q.vx + q.ny * sway) * f;
-            q.y += (q.vy + q.nx * sway) * f;
-            q.vx *= 0.985; q.vy *= 0.985;
-            const depth = Math.abs(q.x - q.x0) * Math.abs(q.nx) + Math.abs(q.y - q.y0) * Math.abs(q.ny);
-            const k = Math.max(q.life / q.max, depth / band);
-            if (k >= 1) { this.parts.splice(i, 1); continue; }
-            const a = Math.sin(k * Math.PI) * (this.mode === 'lose' ? 0.42 : 0.6) * (0.8 + 0.2 * Math.sin(q.life * 0.9 + q.ph));
-            const r = q.r * (1 - k * 0.55);
-            ctx.save();
-            ctx.translate(q.x, q.y);
-            ctx.rotate(Math.atan2(q.ny, q.nx) + Math.PI / 2 + sway * 0.25);
-            ctx.scale(1, 1.9 + Math.sin(q.life * 0.7 + q.ph) * 0.35);
-            const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-            const core = q.c.map(v => Math.min(255, v + 20));
-            g.addColorStop(0, `rgba(${core},${a})`);
-            g.addColorStop(0.35, `rgba(${q.c},${a * 0.6})`);
-            g.addColorStop(1, `rgba(${q.c},0)`);
-            ctx.fillStyle = g;
-            ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
-            ctx.restore();
-        }
-        for (let i = this.sparks.length - 1; i >= 0; i--) {
-            const s = this.sparks[i];
-            s.life += f; s.x += s.vx * f; s.y += s.vy * f; s.vx *= 0.99; s.vy *= 0.99;
-            const k = s.life / s.max;
-            if (k >= 1) { this.sparks.splice(i, 1); continue; }
-            ctx.fillStyle = `rgba(255,247,220,${(1 - k) * (0.6 + 0.4 * Math.sin(s.life * 0.4))})`;
-            ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
-        }
-        if (this.mode !== 'off' || this.parts.length || this.sparks.length) requestAnimationFrame(this.#frame);
-        else { this.running = false; this.last = 0; }
+    #frame = now => {
+        if (!this.running) return;
+        requestAnimationFrame(this.#frame);
+        // na luta e atrás da mensagem, 30 quadros por segundo bastam: sobra placa para o mapa
+        const step = this.scene === 'fire' || now - this.sceneAt > 9000 ? 31 : 0;
+        if (this.last && now - this.last < step) return;
+        const dt = Math.min(0.1, this.last ? (now - this.last) / 1000 : 0.016);
+        this.last = now;
+        this.clock = (this.clock + dt) % 3600;
+        const goal = this.scene === 'off' ? 0 : 1;
+        this.alpha += Math.sign(goal - this.alpha) * Math.min(Math.abs(goal - this.alpha), dt / (FADE_MS / 1000));
+        const st = (now - this.sceneAt) / 1000;
+        if (this.scene === 'intro' && st >= INTRO) { this.#go('fire'); }
+        const s = this.scene === 'intro' ? sceneIntro(st)
+            : this.scene === 'victory' ? sceneVictory(st)
+            : this.scene === 'defeat' ? sceneDefeat(st)
+            : this.scene === 'fire' ? sceneFire(this.clock)
+            : this.lastScene;
+        this.lastScene = s;
+        if (!this.gl || !s) return this.#stop();
+        this.gl.canvas.style.opacity = this.alpha;
+        if (this.scene === 'off' && this.alpha <= 0) return this.#stop();
+        this.gl.draw(s, this.clock);
     };
 
-    #run() {
-        if (this.running) return;
-        this.running = true;
+    #stop() {
+        this.running = false;
         this.last = 0;
-        requestAnimationFrame(this.#frame);
+        this.lastScene = null;
+        const gl = this.gl?.gl;
+        if (gl) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
     }
 
-    #cls(op, ...names) {
-        for (const el of [this.root, this.msgRoot]) el?.classList[op](...names);
+    /** @param {string} scene  @param {number} skip  segundos já passados (ao recarregar a página) */
+    #go(scene, skip = 0) {
+        // vindo da abertura ou da luta, a cena nova assume sem apagar
+        if (this.scene === 'off' && scene === 'fire') this.alpha = 0;
+        else if (scene !== 'off') this.alpha = Math.max(this.alpha, scene === 'fire' ? 1 : this.alpha || 0.02);
+        this.scene = scene;
+        this.sceneAt = performance.now() - skip * 1000;
+        this.#size();
+        if (!this.running && this.gl) {
+            this.running = true;
+            this.last = 0;
+            requestAnimationFrame(this.#frame);
+        }
+    }
+
+    /** Some com a interface por um momento, para a cena aparecer inteira. Volta sempre, por tempo. */
+    #curtain(ms) {
+        clearTimeout(this.curtainTimer);
+        document.body.classList.add('leitura-cinema');
+        this.curtainTimer = setTimeout(() => this.#curtainUp(), ms);
+    }
+
+    #curtainUp() {
+        clearTimeout(this.curtainTimer);
+        if (!document.body.classList.contains('leitura-cinema')) return;
+        document.body.classList.replace('leitura-cinema', 'leitura-cinema-end');
+        setTimeout(() => document.body.classList.remove('leitura-cinema-end'), 900);
     }
 
     #hideMessages() {
-        for (const m of this.msgRoot.querySelectorAll('.lbf-msg')) m.hidden = true;
-        this.#cls('remove', 'play-win', 'play-lose', 'is-static');
+        for (const m of this.msgRoot.querySelectorAll('.lbf-msg, .lbf-banner')) m.hidden = true;
+        this.msgRoot.classList.remove('play-win', 'play-lose', 'is-static');
         this.msgRoot.querySelector('.lbf-close').hidden = true;
     }
 
-    fireOn() {
+    /** Este cliente mostra a abertura completa? */
+    get cinema() {
+        return !reduced() && 'WebGLRenderingContext' in globalThis;
+    }
+
+    /** @param {boolean} intro  toca a abertura antes de o fogo ficar nas bordas */
+    async fireOn(intro = false) {
         this.ensure();
-        if (this.mode === 'fire') return;
-        this.sparks.length = 0;
-        this.mode = 'fire';
-        this.target = 1;
-        this.#cls('add', 'on');
-        this.#run();
+        if (!intro && (this.scene === 'fire' || this.scene === 'intro')) return;
+        this.wanted = 'fire';
+        clearTimeout(this.closeTimer);
+        this.msgRoot.classList.remove('is-closing');
+        this.shown = null;
+        this.#hideMessages();
+        this.root.classList.add('on');
+        const gl = await this.#engine();
+        // enquanto o motor carregava, outra mudança pode ter começado a abertura
+        if (this.wanted !== 'fire' || (!intro && this.scene === 'intro')) return;
+        this.#simple(!gl);
+        if (!gl) return;
+        if (!intro) return this.#go('fire');
+        this.#curtain(INTRO_MS - 700);
+        const banner = this.msgRoot.querySelector('.lbf-banner');
+        banner.hidden = false;
+        clearTimeout(this.bannerTimer);
+        this.bannerTimer = setTimeout(() => (banner.hidden = true), INTRO_MS + 400);
+        this.#go('intro');
     }
 
     off() {
+        this.wanted = 'off';
         if (!this.root) return;
-        this.mode = 'off';
-        this.target = 0;
-        this.#cls('remove', 'on');
+        this.#curtainUp();
+        this.root.classList.remove('on');
+        this.#simple(false);
+        this.scene = 'off';
         if (!this.shown) return this.#hideMessages();
         // a mensagem some devagar quando o GM fecha
         this.shown = null;
-        this.#cls('add', 'is-closing');
+        this.msgRoot.classList.add('is-closing');
         clearTimeout(this.closeTimer);
         this.closeTimer = setTimeout(() => {
-            this.#cls('remove', 'is-closing');
+            this.msgRoot.classList.remove('is-closing');
             if (!this.shown) this.#hideMessages();
         }, 1600);
     }
 
     /** @param {'victory'|'defeat'} outcome  @param {boolean} animate */
-    showOutcome(outcome, animate = true) {
+    async showOutcome(outcome, animate = true) {
         this.ensure();
-        clearTimeout(this.closeTimer);
-        this.#cls('remove', 'is-closing');
-        this.#hideMessages();
-        void this.root.offsetWidth;
-        void this.msgRoot.offsetWidth;
+        this.wanted = outcome;
         this.shown = outcome;
-        const msg = this.msgRoot.querySelector(outcome === 'victory' ? '.lbf-win' : '.lbf-lose');
-        msg.hidden = false;
-        if (!animate) this.#cls('add', 'is-static');
-        if (outcome === 'victory') {
-            for (const q of this.parts) { q.c = mix(GOLD, WHITE, Math.random()); q.max = Math.min(q.max, q.life + 25); }
-            this.mode = 'win';
-            this.target = 0.6;
-            this.#cls('remove', 'on');
-            this.#cls('add', 'play-win');
-            if (animate) {
-                setTimeout(() => { for (let i = 0; i < 160; i++) this.#star(); }, 700);
-                setTimeout(() => { if (this.mode === 'win') { this.mode = 'off'; this.target = 0; } }, 2600);
-            } else { this.mode = 'off'; this.target = 0; }
-        } else {
-            this.sparks.length = 0;
-            this.mode = 'lose';
-            this.target = 2.2;
-            this.#cls('add', 'on', 'play-lose');
-        }
+        clearTimeout(this.closeTimer);
+        this.msgRoot.classList.remove('is-closing');
+        this.#hideMessages();
+        const gl = await this.#engine();
+        if (this.wanted !== outcome) return;
+        this.#simple(!gl && outcome === 'defeat');
+        void this.msgRoot.offsetWidth;
+        this.msgRoot.querySelector(outcome === 'victory' ? '.lbf-win' : '.lbf-lose').hidden = false;
+        this.msgRoot.classList.toggle('is-static', !animate);
+        this.msgRoot.classList.add(outcome === 'victory' ? 'play-win' : 'play-lose');
+        this.root.classList.toggle('on', outcome === 'defeat');
         this.msgRoot.querySelector('.lbf-close').hidden = !game.user.isGM;
-        this.#run();
+        if (!gl) return;
+        if (animate) this.#curtain(OUTCOME_MS);
+        this.#go(outcome, animate ? 0 : 30);
     }
 
     /**
@@ -243,7 +260,7 @@ class BattleFX {
             if (this.shown !== final.outcome) this.showOutcome(final.outcome, false);
             return;
         }
-        if (final.active) return this.fireOn();
+        if (final.active) return this.fireOn(ev?.kind === 'final');
         this.off();
     }
 }
