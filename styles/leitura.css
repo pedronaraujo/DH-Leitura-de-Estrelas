@@ -203,7 +203,10 @@
 .lt-cell-name { font: 700 16px/1.18 var(--texto); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .is-blank .lt-cell-name { font-weight: 400; font-style: italic; }
 .lt-cell-place { font: 500 14px/1.2 var(--ui); color: var(--bruma); }
-.lt-marks { margin-top: auto; display: flex; gap: 8px; font-size: 12px; }
+.lt-cell-name { flex: none; max-height: 2.4em; }
+.lt-cell-foot { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: auto; }
+.lt-cell-place { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-marks { display: flex; gap: 8px; font-size: 12px; }
 .lt-marks i { color: rgb(150 168 232 / .3); }
 .lt-marks i.is-on { color: var(--latao); }
 .lt-editor { display: flex; flex-direction: column; gap: 13px; padding: 18px 20px; overflow-y: auto; background: var(--ceu-0); }

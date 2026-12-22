@@ -7,8 +7,8 @@
         {{#each cells}}
         <button type="button" class="lt-cell {{#if active}}is-active{{/if}} {{#unless name}}is-blank{{/unless}}" data-action="pick" data-rev="{{rev}}" data-row="{{row}}">
             <span class="lt-cell-name">{{#if name}}{{name}}{{else}}{{localize "LEITURA.Table.blank"}}{{/if}}</span>
-            <span class="lt-cell-place">{{local}}</span>
-            <span class="lt-marks">{{#each marks}}<i class="{{icon}} {{#if on}}is-on{{/if}}" data-tooltip="{{label}}"></i>{{/each}}</span>
+            <span class="lt-cell-foot"><span class="lt-cell-place">{{local}}</span>
+            <span class="lt-marks">{{#each marks}}<i class="{{icon}} {{#if on}}is-on{{/if}}" data-tooltip="{{label}}"></i>{{/each}}</span></span>
         </button>
         {{/each}}
         {{/each}}
