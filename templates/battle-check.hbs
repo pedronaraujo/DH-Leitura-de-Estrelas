@@ -1,0 +1,6 @@
+<div class="lb-check">
+    <p>{{localize "LEITURA.Final.startConfirm"}}</p>
+    <ul>
+        {{#each items}}<li class="{{#if ok}}is-ok{{/if}} {{#if warn}}is-warn{{/if}}"><i class="fa-solid {{#if warn}}fa-triangle-exclamation{{else if ok}}fa-star{{else}}fa-minus{{/if}}"></i><div><b>{{label}}</b> {{text}}</div></li>{{/each}}
+    </ul>
+</div>

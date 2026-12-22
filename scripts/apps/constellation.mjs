@@ -5,52 +5,61 @@ import { battleFX } from '../battle-fx.mjs';
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
+const FULL_VIEW = [130, 40, 2220, 1220];
+/** Onde fica o nome de cada revelação no mapa do céu (coordenadas da constelação). */
+const LABELS = {
+    secret: [650, 150, 'start'], ally: [1165, 205, 'start'], key1: [700, 1200, 'middle'], key2: [1610, 1200, 'middle'], showdown: [1960, 640, 'start']
+};
+/** Enquadramento de cada parte quando selecionada. */
+const VIEWS = {
+    secret: [130, 60, 1090, 990], ally: [300, 100, 1040, 900], key1: [420, 740, 860, 480], key2: [1120, 640, 800, 580], showdown: [1330, 270, 900, 640]
+};
+
 let SVG_CACHE = null;
 async function loadSvg() {
-    if (SVG_CACHE) return SVG_CACHE;
-    const res = await fetch(`${PATH}/assets/constellation.svg`);
-    SVG_CACHE = await res.text();
+    SVG_CACHE ??= await fetch(`${PATH}/assets/constellation.svg`).then(r => r.text());
     return SVG_CACHE;
 }
 
-/** Céu de fundo: estrelinhas aleatórias (sempre as mesmas) que cintilam. */
+/** Céu de fundo: as mesmas estrelas sempre; só algumas cintilam. */
 let BG_CACHE = null;
 function backgroundStars() {
     if (BG_CACHE) return BG_CACHE;
     let seed = 1337;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const stars = [];
-    for (let i = 0; i < 260; i++) {
-        const x = (rnd() * 100).toFixed(2), y = (rnd() * 100).toFixed(2);
-        const r = (rnd() < 0.85 ? 0.6 + rnd() * 0.6 : 1.2 + rnd() * 0.9).toFixed(2);
-        const d = (rnd() * 6).toFixed(2), o = (0.25 + rnd() * 0.65).toFixed(2);
-        stars.push(`<circle cx="${x}%" cy="${y}%" r="${r}" style="--tw:${d}s;--o:${o}"/>`);
-    }
-    BG_CACHE = `<svg class="lc-bg-svg" xmlns="http://www.w3.org/2000/svg">${stars.join('')}</svg>`;
-    return BG_CACHE;
+    const stars = Array.from({ length: 240 }, (_, i) => {
+        const r = (rnd() < 0.85 ? 0.5 + rnd() * 0.5 : 1 + rnd() * 0.7).toFixed(2);
+        return `<circle cx="${(rnd() * 100).toFixed(2)}%" cy="${(rnd() * 92).toFixed(2)}%" r="${r}" opacity="${(0.2 + rnd() * 0.6).toFixed(2)}"${i % 9 ? '' : ` class="tw" style="--tw:${(rnd() * 6).toFixed(1)}s"`}/>`;
+    });
+    return (BG_CACHE = `<svg class="lc-stars" aria-hidden="true">${stars.join('')}</svg>`);
 }
 
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches || game.settings.get(MODULE_ID, 'effects') === 'none';
 const playedEvents = new Set();
 
-/** A constelação do weredragon: consulta dos jogadores e painel de controle do GM. */
+/** A constelação da Draconisa: consulta dos jogadores e mesa de controle do GM. */
 export default class ConstellationApp extends HandlebarsApplicationMixin(ApplicationV2) {
     static DEFAULT_OPTIONS = {
         id: `${MODULE_ID}-constellation`,
         classes: ['leitura-estrelas', 'leitura-constellation'],
         window: { title: 'LEITURA.Constellation.title', icon: 'fa-solid fa-star-and-crescent', resizable: true },
-        position: { width: 1220, height: 720 },
+        position: { width: 1180, height: 720 },
         actions: {
             selectRev: ConstellationApp.#onSelect,
             back: ConstellationApp.#onBack,
+            step: ConstellationApp.#onStep,
+            zoomImage: ConstellationApp.#onZoomImage,
             toggleComplete: ConstellationApp.#onToggleComplete,
+            showToAll: ConstellationApp.#onShowToAll,
             toggleHolder: ConstellationApp.#onToggleHolder,
             toggleAllyDown: ConstellationApp.#onToggleAllyDown,
-            allyHopeAdjust: ConstellationApp.#onAllyHopeAdjust,
+            allyHopeSet: ConstellationApp.#onAllyHopeSet,
             spendAllyHope: ConstellationApp.#onSpendAllyHope,
             startFinal: ConstellationApp.#onStartFinal,
-            endFinal: ConstellationApp.#onEndFinal,
+            endFinal: () => ctl.endFinalBattle(),
             outcome: ConstellationApp.#onOutcome,
             closeOutcome: () => ctl.closeOutcome(),
+            rehearse: (_e, el) => battleFX.rehearse(el.dataset.kind),
             clearReading: () => ctl.clearReading(),
             openReading: ConstellationApp.#onOpenReading,
             openTable: ConstellationApp.#onOpenTable,
@@ -69,22 +78,25 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
 
     static open(options = {}) {
         const app = this.instance ?? new ConstellationApp();
+        if (app.minimized) app.maximize();
+        if (options.select !== undefined && app.rendered) { app.select(options.select); app.bringToFront(); return Promise.resolve(app); }
         if (options.select !== undefined) app.selected = options.select;
         return app.render({ force: true });
     }
 
-    /** Revelação selecionada no painel (chave) ou null para a visão geral. */
+    /** Revelação selecionada (chave) ou null para a visão geral. */
     selected = null;
-    /** Parte "segurada" apagada até a animação de acender começar. */
+    /** Parte mantida apagada até a animação de acender começar. */
     holdRev = null;
-    /** Animação a tocar no próximo render do céu. */
+    /** Animação a tocar no próximo desenho do céu. */
     pendingAnim = null;
+    /** Enquadramento atual da constelação. */
+    view = [...FULL_VIEW];
 
     async _prepareContext() {
         const pub = getPublic();
         const isGM = game.user.isGM;
-        const gm = isGM ? getGMData() : null;
-        return { pub, isGM, gm };
+        return { pub, isGM, gm: isGM ? getGMData() : null };
     }
 
     async _preparePartContext(partId, context) {
@@ -98,51 +110,49 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
             context.final = !!pub.final?.active;
             return context;
         }
-        // painel
         context.revealed = !!pub.revealed;
+        context.pending = !!pub.pending;
         context.final = pub.final ?? {};
         context.overview = REVELATIONS.map(r => ({
             key: r.key, icon: r.icon,
             label: t(`Rev.${r.key}.label`), part: t(`Part.${r.part}`),
             name: pub.parts?.[r.key]?.name ?? '',
-            completed: !!pub.parts?.[r.key]?.completed
+            completed: !!pub.parts?.[r.key]?.completed && this.holdRev !== r.key,
+            active: r.key === this.selected
         }));
         context.completedCount = context.overview.filter(o => o.completed).length;
+        context.progress = t('Constellation.progress', { n: context.completedCount });
         const key = this.selected;
         if (pub.revealed && key && pub.parts?.[key]) {
-            const p = pub.parts[key];
-            const slot = gm?.reading?.slots?.[key];
-            const rev = REV_BY_KEY[key];
+            const p = pub.parts[key], slot = gm?.reading?.slots?.[key], rev = REV_BY_KEY[key];
+            const lit = p.completed && this.holdRev !== key;
+            const src = lit ? p : isGM ? slot : null;
             context.sel = {
                 key, icon: rev.icon,
-                label: t(`Rev.${key}.label`), part: t(`Part.${rev.part}`),
-                rule: t(`Rev.${key}.rule`),
-                name: p.name, hint: p.hint, completed: p.completed,
-                full: p.completed ? p.full : (isGM ? slot?.full : ''),
-                img: p.completed ? p.img : (isGM ? slot?.img : ''),
-                gmOnlyFull: isGM && !p.completed && !!(slot?.full || slot?.img),
-                holdersKey: ['key1', 'key2'].includes(key),
-                isAlly: key === 'ally'
+                label: t(`Rev.${key}.label`), part: t(`Part.${rev.part}`), rule: t(`Rev.${key}.rule`),
+                name: p.name, hint: p.hint, completed: lit,
+                full: src?.full ?? '', img: src?.img ?? '',
+                gmOnly: isGM && !lit && !!(slot?.full || slot?.img),
+                locked: !isGM && !lit,
+                holdersKey: ['key1', 'key2'].includes(key), isAlly: key === 'ally'
             };
-            if (isGM && context.sel.holdersKey) {
-                const ids = gm.final.holders[key] ?? [];
-                context.sel.characters = game.actors.filter(a => a.type === 'character').map(a => ({
-                    id: a.id, name: a.name, img: a.img, checked: ids.includes(a.id)
-                }));
+            if (context.sel.holdersKey) {
+                context.sel.holderNames = (pub.final?.holders?.[key] ?? []).join(', ');
+                if (isGM) {
+                    const ids = gm.final.holders[key] ?? [];
+                    context.sel.characters = ctl.partyCharacters(ids).map(a => ({ id: a.id, name: a.name, img: a.img, checked: ids.includes(a.id) }));
+                }
             }
-            if (!isGM && context.sel.holdersKey) context.sel.holderNames = pub.final?.holders?.[key] ?? [];
         }
-        // Hope do aliado: só na batalha final e com o aliado conquistado
+        // Esperança do aliado: só na batalha final e com o aliado conquistado
         context.allyPool = pub.final?.active && pub.parts?.ally?.completed ? {
             down: pub.final.allyDown,
-            name: pub.parts.ally.name || t('Rev.ally.label'),
-            pips: Array.from({ length: ALLY_HOPE_MAX }, (_, i) => ({ full: i < pub.final.allyHope })),
-            canSpend: !isGM && !pub.final.allyDown && pub.final.allyHope > 0
+            title: t('Final.allyPool', { name: pub.parts.ally.name || t('Rev.ally.label') }),
+            pips: Array.from({ length: ALLY_HOPE_MAX }, (_, i) => ({ n: i + 1, full: i < pub.final.allyHope })),
+            canSpend: !isGM && !pub.final.allyDown && pub.final.allyHope > 0,
+            empty: !pub.final.allyDown && pub.final.allyHope <= 0
         } : null;
-        if (isGM && pub.revealed) {
-            const s = gm.reading.slots;
-            context.showdownReady = ['secret', 'ally', 'key1', 'key2'].every(k => s[k].completed);
-        }
+        if (isGM && pub.revealed) context.showdownReady = ['secret', 'ally', 'key1', 'key2'].every(k => gm.reading.slots[k].completed);
         return context;
     }
 
@@ -151,98 +161,189 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
         const pub = context.pub;
         this.element.classList.toggle('is-final', !!pub.final?.active);
         this.element.classList.toggle('is-revealed', !!pub.revealed);
+        this.element.classList.toggle('is-gm', game.user.isGM);
         if (!options.parts || options.parts.includes('sky')) this.#decorateSky(pub);
     }
 
+    _onFirstRender(context, options) {
+        super._onFirstRender?.(context, options);
+        // setas percorrem as cinco partes; Esc volta para o céu inteiro antes de fechar a janela
+        this.element.addEventListener('keydown', ev => {
+            if (ev.target.closest('input, textarea, select') || !getPublic().revealed) return;
+            if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') this.#step(ev.key === 'ArrowRight' ? 1 : -1);
+            else if (ev.key === 'Escape' && this.selected) this.select(null);
+            else if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('.ws-part')) this.select(ev.target.closest('.ws-part').dataset.rev);
+            else return;
+            ev.preventDefault();
+            ev.stopPropagation();
+        });
+        this.resizeObserver = new ResizeObserver(() => this.#fitLabels());
+        this.resizeObserver.observe(this.element);
+    }
+
+    _onClose(options) {
+        super._onClose?.(options);
+        this.resizeObserver?.disconnect();
+        cancelAnimationFrame(this.viewRaf);
+        this.selected = null;
+        this.view = [...FULL_VIEW];
+    }
+
+    /* ---------------------------- céu ---------------------------- */
+
+    get svg() { return this.element?.querySelector('.lc-sky svg.ws-constellation'); }
+
     #decorateSky(pub) {
-        const svg = this.element.querySelector('.lc-sky svg.ws-constellation');
+        const svg = this.svg;
         if (!svg) return;
-        const allDone = REV_KEYS.every(k => pub.parts?.[k]?.completed);
         for (const g of svg.querySelectorAll('.ws-part')) {
-            const part = g.dataset.part;
-            const rev = PART_TO_REV[part];
-            g.classList.remove('is-pending', 'is-complete', 'is-selected', 'is-igniting');
-            if (rev) {
-                const done = pub.parts?.[rev]?.completed && this.holdRev !== rev;
-                g.classList.add(done ? 'is-complete' : 'is-pending');
-                if (this.selected === rev) g.classList.add('is-selected');
-                g.dataset.action = 'selectRev';
-                g.dataset.rev = rev;
-                g.setAttribute('data-tooltip', `${t(`Part.${part}`)} · ${t(`Rev.${rev}.label`)}`);
-            } else if (part === 'body') {
-                g.classList.add(allDone || pub.final?.active ? 'is-complete' : 'is-pending');
-            }
-            g.querySelectorAll('.ws-star').forEach((s, i) => s.style.setProperty('--i', i));
+            const rev = PART_TO_REV[g.dataset.part];
+            if (!rev) continue;
+            g.dataset.action = 'selectRev';
+            g.dataset.rev = rev;
+            g.setAttribute('role', 'button');
+            g.setAttribute('tabindex', '0');
+            g.setAttribute('aria-label', `${t(`Rev.${rev}.label`)} (${t(`Part.${g.dataset.part}`)})`);
         }
-        const sky = this.element.querySelector('.lc-sky');
-        const anim = this.pendingAnim;
+        // nomes das revelações escritos no próprio céu, como num atlas
+        const NS = 'http://www.w3.org/2000/svg';
+        const layer = document.createElementNS(NS, 'g');
+        layer.classList.add('lc-labels');
+        for (const { key } of REVELATIONS) {
+            const [x, y, anchor] = LABELS[key];
+            const tx = document.createElementNS(NS, 'text');
+            tx.setAttribute('x', x); tx.setAttribute('y', y); tx.setAttribute('text-anchor', anchor);
+            tx.dataset.action = 'selectRev'; tx.dataset.rev = key;
+            const a = document.createElementNS(NS, 'tspan');
+            a.textContent = t(`Rev.${key}.label`);
+            tx.append(a);
+            const name = pub.parts?.[key]?.name;
+            if (name) {
+                const b = document.createElementNS(NS, 'tspan');
+                b.setAttribute('x', x); b.setAttribute('dy', '1.12em'); b.classList.add('lc-label-name');
+                b.textContent = name.length > 26 ? `${name.slice(0, 25).trimEnd()}…` : name;
+                tx.append(b);
+            }
+            layer.append(tx);
+        }
+        svg.append(layer);
+        this.#paintParts(pub);
+        this.view = this.selected ? [...VIEWS[this.selected]] : [...FULL_VIEW];
+        svg.setAttribute('viewBox', this.view.join(' '));
+        this.#fitLabels();
+        if (this.pendingAnim === 'reveal' && !reducedMotion()) {
+            const sky = this.element.querySelector('.lc-sky');
+            sky.classList.add('is-revealing');
+            setTimeout(() => sky.classList.remove('is-revealing'), 5200);
+        }
         this.pendingAnim = null;
-        if (anim?.kind === 'reveal') {
-            sky.classList.remove('lc-anim-reveal');
-            void sky.offsetWidth;
-            sky.classList.add('lc-anim-reveal');
-            setTimeout(() => sky.classList.remove('lc-anim-reveal'), 7000);
-        } else if (anim?.kind === 'final') {
-            sky.classList.remove('lc-anim-final');
-            void sky.offsetWidth;
-            sky.classList.add('lc-anim-final');
-            setTimeout(() => sky.classList.remove('lc-anim-final'), 7500);
+    }
+
+    /** Aceso, apagado ou selecionado, sem redesenhar o céu. */
+    #paintParts(pub) {
+        const svg = this.svg;
+        if (!svg) return;
+        const done = k => !!pub.parts?.[k]?.completed && this.holdRev !== k;
+        const all = REV_KEYS.every(done);
+        svg.classList.toggle('has-selection', !!this.selected);
+        for (const g of svg.querySelectorAll('.ws-part')) {
+            const rev = PART_TO_REV[g.dataset.part];
+            g.classList.toggle('is-complete', rev ? done(rev) : all);
+            g.classList.toggle('is-selected', !!rev && rev === this.selected);
+        }
+        for (const tx of svg.querySelectorAll('.lc-labels text')) {
+            tx.classList.toggle('is-complete', done(tx.dataset.rev));
+            tx.classList.toggle('is-selected', tx.dataset.rev === this.selected);
         }
     }
 
-    /** Acende uma parte com animação, depois de a janela já estar aberta. */
-    async igniteLater(rev) {
-        await new Promise(r => setTimeout(r, 1100));
-        this.holdRev = null;
-        const part = REV_BY_KEY[rev]?.part;
-        const g = this.element?.querySelector(`.ws-part[data-part="${part}"]`);
-        if (g) {
-            g.classList.remove('is-pending');
-            g.classList.add('is-complete', 'is-igniting');
-            setTimeout(() => g.classList.remove('is-igniting'), 3500);
-        }
-        // corpo acende junto se foi a última parte
-        const pub = getPublic();
-        if (REV_KEYS.every(k => pub.parts?.[k]?.completed)) {
-            this.element?.querySelector('.ws-part[data-part="body"]')?.classList.replace('is-pending', 'is-complete');
-        }
+    /** Letra dos nomes sempre legível, qualquer que seja o tamanho da janela ou o zoom. */
+    #fitLabels() {
+        const svg = this.svg;
+        if (!svg?.clientWidth) return;
+        const k = Math.min(svg.clientWidth / this.view[2], svg.clientHeight / this.view[3]);
+        svg.style.setProperty('--label', `${Math.min(17 / k, 62).toFixed(1)}px`);
+        svg.classList.toggle('is-tiny', k < 0.2);
+    }
+
+    #flyTo(target) {
+        const svg = this.svg;
+        if (!svg) return;
+        cancelAnimationFrame(this.viewRaf);
+        const from = [...this.view], start = performance.now(), ms = reducedMotion() ? 0 : 750;
+        const tick = now => {
+            const p = ms ? Math.min(1, (now - start) / ms) : 1, e = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+            this.view = from.map((v, i) => v + (target[i] - v) * e);
+            svg.setAttribute('viewBox', this.view.map(v => v.toFixed(1)).join(' '));
+            this.#fitLabels();
+            if (p < 1) this.viewRaf = requestAnimationFrame(tick);
+        };
+        this.viewRaf = requestAnimationFrame(tick);
+    }
+
+    select(key) {
+        this.selected = key || null;
+        this.#paintParts(getPublic());
+        this.#flyTo(this.selected ? VIEWS[this.selected] : FULL_VIEW);
+        return this.render({ parts: ['panel'] });
+    }
+
+    #step(dir) {
+        const i = REV_KEYS.indexOf(this.selected);
+        this.select(REV_KEYS[(i < 0 ? (dir > 0 ? 0 : REV_KEYS.length - 1) : i + dir + REV_KEYS.length) % REV_KEYS.length]);
+    }
+
+    /** Aproxima a parte ainda apagada, acende e só então mostra a revelação completa. */
+    async #ignite(rev) {
+        this.holdRev = rev;
         this.selected = rev;
-        this.render({ parts: ['panel'] });
+        await this.render({ force: true });
+        this.view = [...FULL_VIEW];
+        this.#flyTo(VIEWS[rev]);
+        await new Promise(r => setTimeout(r, reducedMotion() ? 0 : 950));
+        if (this.holdRev !== rev) return;
+        this.holdRev = null;
+        const g = this.svg?.querySelector(`.ws-part[data-part="${REV_BY_KEY[rev].part}"]`);
+        g?.classList.add('is-igniting');
+        this.#paintParts(getPublic());
+        setTimeout(() => g?.classList.remove('is-igniting'), 2600);
+        await new Promise(r => setTimeout(r, reducedMotion() ? 0 : 700));
+        if (this.rendered) this.render({ parts: ['panel'] });
     }
 
     /* ---------------------------- ações ---------------------------- */
 
-    static #onSelect(_e, el) {
-        this.selected = el.dataset.rev;
-        this.element.querySelectorAll('.ws-part').forEach(g => g.classList.toggle('is-selected', g.dataset.rev === this.selected));
-        this.render({ parts: ['panel'] });
-    }
+    static #onSelect(_e, el) { this.select(el.dataset.rev === this.selected ? null : el.dataset.rev); }
+    static #onBack() { this.select(null); }
+    static #onStep(_e, el) { this.#step(Number(el.dataset.dir)); }
 
-    static #onBack() {
-        this.selected = null;
-        this.element.querySelectorAll('.ws-part').forEach(g => g.classList.remove('is-selected'));
-        this.render({ parts: ['panel'] });
+    static #onZoomImage(_e, el) {
+        const src = el.querySelector('img')?.src;
+        if (src) new foundry.applications.apps.ImagePopout({ src, window: { title: el.dataset.title || t('Constellation.title') } }).render({ force: true });
     }
 
     static async #onToggleComplete(_e, el) {
         const key = el.dataset.rev;
-        const done = !getPublic().parts?.[key]?.completed;
-        await ctl.setCompleted(key, done);
+        await ctl.setCompleted(key, !getPublic().parts?.[key]?.completed);
+    }
+
+    static async #onShowToAll() {
+        await ctl.showToAll(this.selected);
+        ui.notifications.info(t('Constellation.shown'));
     }
 
     static async #onToggleHolder(_e, el) {
-        const key = el.dataset.rev;
-        const ids = new Set(getGMData().final.holders[key] ?? []);
+        const key = el.dataset.rev, ids = new Set(getGMData().final.holders[key] ?? []);
         if (ids.has(el.dataset.actor)) ids.delete(el.dataset.actor); else ids.add(el.dataset.actor);
         await ctl.setHolders(key, [...ids]);
     }
 
-    static async #onToggleAllyDown() {
-        await ctl.setAllyDown(!getGMData().final.allyDown);
-    }
+    static async #onToggleAllyDown() { await ctl.setAllyDown(!getGMData().final.allyDown); }
 
-    static async #onAllyHopeAdjust(_e, el) {
-        await ctl.setAllyHope(getGMData().final.allyHope + Number(el.dataset.delta));
+    static async #onAllyHopeSet(_e, el) {
+        if (!game.user.isGM) return;
+        const n = Number(el.dataset.n), now = getGMData().final.allyHope;
+        await ctl.setAllyHope(n === now ? n - 1 : n);
     }
 
     static async #onSpendAllyHope() {
@@ -254,34 +355,28 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
 
     static async #onStartFinal() {
         const ok = await foundry.applications.api.DialogV2.confirm({
-            window: { title: t('Final.startTitle') },
-            content: `<p>${t('Final.startConfirm')}</p>`
+            classes: ['leitura-dialog'],
+            window: { title: t('Final.startTitle'), icon: 'fa-solid fa-dragon' },
+            content: await foundry.applications.handlebars.renderTemplate(`${PATH}/templates/battle-check.hbs`, { items: ctl.battleChecklist() }),
+            yes: { label: t('Final.startYes'), icon: 'fa-solid fa-fire' },
+            no: { label: t('Final.startNo') }
         });
         if (ok) await ctl.startFinalBattle();
     }
 
     static async #onOutcome(_e, el) {
-        const outcome = el.dataset.outcome;
+        const k = el.dataset.outcome;
         const ok = await foundry.applications.api.DialogV2.confirm({
-            window: { title: t(outcome === 'victory' ? 'Final.victoryTitle' : 'Final.defeatTitle') },
-            content: `<p>${t(outcome === 'victory' ? 'Final.victoryConfirm' : 'Final.defeatConfirm')}</p>`
+            classes: ['leitura-dialog'],
+            window: { title: t(`Final.${k}Title`) },
+            content: `<p>${t(`Final.${k}Confirm`)}</p>`,
+            yes: { label: t('Final.outcomeYes') }, no: { label: t('Final.startNo') }
         });
-        if (ok) await ctl.declareOutcome(outcome);
+        if (ok) await ctl.declareOutcome(k);
     }
 
-    static async #onEndFinal() {
-        await ctl.endFinalBattle();
-    }
-
-    static async #onOpenReading() {
-        const { default: ReadingApp } = await import('./reading.mjs');
-        ReadingApp.open();
-    }
-
-    static async #onOpenTable() {
-        const { default: TableConfig } = await import('./table-config.mjs');
-        new TableConfig().render({ force: true });
-    }
+    static async #onOpenReading() { (await import('./reading.mjs')).default.open(); }
+    static async #onOpenTable() { (await import('./table-config.mjs')).default.open(); }
 
     /* ---------------------- reação ao estado público ---------------------- */
 
@@ -295,42 +390,27 @@ export default class ConstellationApp extends HandlebarsApplicationMixin(Applica
         if (fresh) playedEvents.add(ev.id);
         battleFX.sync(pub, fresh ? ev : null);
         const app = this.instance;
-
-        if (!fresh) {
-            if (app?.rendered) app.render();
-            return;
-        }
+        const refresh = () => { if (app?.rendered) app.render(); };
+        if (!fresh) return refresh();
+        const a = app ?? new ConstellationApp();
         switch (ev.kind) {
             case 'open':
-            case 'clear': {
-                const a = this.instance ?? new ConstellationApp();
                 a.selected = null;
-                if (ev.kind === 'open') await a.render({ force: true });
-                else if (a.rendered) await a.render();
-                break;
-            }
-            case 'reveal': {
-                const a = this.instance ?? new ConstellationApp();
+                return a.render({ force: true });
+            case 'clear':
                 a.selected = null;
-                a.pendingAnim = { kind: 'reveal' };
-                await a.render({ force: true });
-                break;
-            }
-            case 'complete': {
-                const a = this.instance ?? new ConstellationApp();
-                a.holdRev = ev.part;
-                await a.render({ force: true });
-                a.igniteLater(ev.part);
-                break;
-            }
-            case 'final': {
-                const a = this.instance ?? new ConstellationApp();
-                a.pendingAnim = { kind: 'final' };
-                await a.render({ force: true });
-                break;
-            }
+                return refresh();
+            case 'reveal':
+                a.selected = null;
+                a.pendingAnim = 'reveal';
+                return a.render({ force: true });
+            case 'complete':
+                return a.#ignite(ev.part);
+            case 'show':
+                a.selected = ev.part ?? null;
+                return a.render({ force: true });
             default:
-                if (app?.rendered) app.render();
+                return refresh();
         }
     }
 }

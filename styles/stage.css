@@ -1,0 +1,21 @@
+/* Palco das animações da batalha final (usado também pela simulação) */
+.lbs { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; visibility: hidden; container-type: size; }
+.lbs.is-on { visibility: visible; }
+.lbs.is-cinematic { z-index: 9000; }
+.lbs > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* sem WebGL: um brilho simples no lugar do fogo */
+.lbs.no-gl.is-on::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 12cqmin 2cqmin rgb(110 40 220 / .55), inset 0 0 26cqmin 4cqmin rgb(30 200 110 / .22); }
+.lbs.no-gl.is-cinematic::before { background: rgb(6 5 20 / .8); }
+.lbs-text { position: absolute; left: 5cqw; right: 5cqw; text-align: center; color: #f6efff; }
+.lbs-text[data-kind='battle'] { bottom: 9cqh; }
+.lbs-text[data-kind='victory'] { top: 50%; translate: 0 -50%; }
+.lbs-text[data-kind='defeat'] { top: 69cqh; }
+.lbs-text h1 { all: unset; display: block; font-family: 'Almendra', 'Cinzel Decorative', serif; font-weight: 700; font-size: clamp(38px, min(8cqw, 14cqh), 120px); line-height: .98; letter-spacing: .005em; text-wrap: balance; }
+.lbs-text b { display: inline-block; white-space: nowrap; font-weight: inherit; }
+.lbs-text span { display: inline-block; opacity: 0; will-change: opacity, transform; }
+.lbs-text p { margin: .7em auto 0; max-width: 34em; font: italic 480 clamp(17px, min(2.3cqw, 4cqh), 28px)/1.35 'Alegreya', Georgia, serif; opacity: 0; text-wrap: balance; }
+.lbs-text[data-kind='battle'] h1 { color: #f3ffe9; text-shadow: 0 0 .10em rgb(120 255 175 / .75), 0 0 .5em rgb(20 160 90 / .8), 0 .02em .3em rgb(4 4 16 / .9); }
+.lbs-text[data-kind='victory'] h1 { color: #fff3cf; text-shadow: 0 0 .06em rgb(255 214 120 / .9), 0 0 .6em rgb(230 140 40 / .65), 0 .02em .25em rgb(24 10 34 / .8); }
+.lbs-text[data-kind='victory'] p { color: #ffeecb; text-shadow: 0 0 .7em rgb(30 12 40), 0 0 .3em rgb(30 12 40 / .9); }
+.lbs-text[data-kind='defeat'] h1 { font-size: clamp(34px, min(6.4cqw, 11cqh), 100px); color: #ece2ff; text-shadow: 0 0 .08em rgb(170 110 255 / .85), 0 0 .55em rgb(90 25 200 / .9); }
+.lbs-text[data-kind='defeat'] p { color: #a9efc6; margin-top: .45em; }

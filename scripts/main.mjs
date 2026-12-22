@@ -9,7 +9,7 @@ import LeituraSidebarTab from './apps/sidebar-tab.mjs';
 import { battleFX } from './battle-fx.mjs';
 
 const TEMPLATES = [
-    'table-config', 'reading', 'constellation-sky', 'constellation-panel', 'chat-roll', 'chat-final', 'sidebar-tab'
+    'table-config', 'reading', 'constellation-sky', 'constellation-panel', 'battle-check', 'chat-roll', 'chat-final', 'sidebar-tab'
 ].map(n => `${PATH}/templates/${n}.hbs`);
 
 /* ---------------------------------------------------------------- */
@@ -54,7 +54,7 @@ function injectMenu(app, element) {
         ev.stopPropagation();
         const a = btn.dataset.leitura;
         if (a === 'read') ctl.startReading();
-        else if (a === 'table') new TableConfig().render({ force: true });
+        else if (a === 'table') TableConfig.open();
         else if (a === 'constellation') ConstellationApp.open();
     });
     const container = root.querySelector('.window-content > div, section > div, :scope > div') ?? root;
@@ -89,6 +89,11 @@ async function devTemplates() {
 }
 
 function onInit() {
+    game.settings.register(MODULE_ID, 'effects', {
+        name: 'LEITURA.Settings.effects', hint: 'LEITURA.Settings.effectsHint', scope: 'client', config: true, type: String, default: 'full',
+        choices: { full: 'LEITURA.Settings.full', soft: 'LEITURA.Settings.soft', none: 'LEITURA.Settings.none' },
+        onChange: () => battleFX.applySettings()
+    });
     game.settings.register(MODULE_ID, 'public', {
         scope: 'world', config: false, type: Object, default: {},
         onChange: value => {
@@ -133,6 +138,11 @@ if (globalThis.game?.ready) {
 }
 
 Hooks.on('renderDaggerheartMenu', injectMenu);
+
+// botão "Abrir a constelação" nos cartões do chat
+Hooks.on('renderChatMessageHTML', (_msg, html) => {
+    html.querySelector('[data-leitura-open]')?.addEventListener('click', () => ConstellationApp.open());
+});
 
 if (game.dice3d) registerDiceSoNice(game.dice3d);
 else Hooks.once('diceSoNiceReady', dice3d => registerDiceSoNice(dice3d));
